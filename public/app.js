@@ -18,6 +18,9 @@ let approvedLinksData = [];
 let bmSalePrices = { 250: 0, 2000: 30000 };
 let recordsPeriod = 'month';
 let whatsappData = [];
+let smsActivations = [];
+let smsBalance = null;
+let smsPollTimer = null;
 let accessUserFilter = 'all';
 let activityUserFilter = 'all';
 let linksBalanceCents = 0;
@@ -43,7 +46,7 @@ const ri = {
   close: 'ri-close-line', eye: 'ri-eye-line', copy: 'ri-file-copy-line', book: 'ri-book-open-line', play: 'ri-play-circle-line',
   lock: 'ri-lock-2-line', wave: 'ri-pulse-line', menu: 'ri-menu-line',
   people: 'ri-group-2-line', money: 'ri-money-dollar-circle-line', wallet: 'ri-wallet-3-line',
-  whatsapp: 'ri-whatsapp-line',
+  whatsapp: 'ri-whatsapp-line', phone: 'ri-smartphone-line',
 };
 const svg = (name, size = 17) => `<i class="ic ${ri[name] || ri.spark}" style="font-size:${size}px" aria-hidden="true"></i>`;
 const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
@@ -457,7 +460,10 @@ async function openDashboard() {
     if (dashboardData.admin && !dashboardData.impersonating) {
       try { const r = await api('/api/records', { headers: { 'X-CSRF-Token': csrf } }); recordsData = r.records || []; approvedLinksData = r.approvedLinks || []; bmSalePrices = r.bmSalePrices || bmSalePrices; } catch {}
       try { const w = await api('/api/whatsapp', { headers: { 'X-CSRF-Token': csrf } }); whatsappData = w.numbers || []; } catch {}
+      try { const sb = await api('/api/sms/balance', { headers: { 'X-CSRF-Token': csrf } }); smsBalance = sb; } catch { smsBalance = null; }
     }
+    // Histórico SMS para todos
+    try { const sh = await api('/api/sms/history', { headers: { 'X-CSRF-Token': csrf } }); smsActivations = sh.activations || []; } catch { smsActivations = []; }
     if (notificationsTimer) clearInterval(notificationsTimer);
     notificationsTimer = setInterval(() => refreshNotifications(true), 20000);
     renderDashboard();
@@ -469,6 +475,7 @@ async function openDashboard() {
 async function logout() {
   try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch {}
   if (notificationsTimer) clearInterval(notificationsTimer); notificationsTimer=null; notificationIds=new Set(); notifications=[]; unreadNotifications=0;
+  if (smsPollTimer) clearInterval(smsPollTimer); smsPollTimer = null;
   csrf = null; current = null; dashboardData = null; members = []; activeView = 'overview'; renderLogin();
 }
 async function returnAdmin() {
@@ -678,7 +685,7 @@ function applyUiPreferences() {
 function overviewView(isAdmin, welcomeName) {
   const activityFilter=isAdmin?`<select class="search-input activity-user-filter" id="activity-user-filter"><option value="all" ${activityUserFilter==='all'?'selected':''}>Toda a equipe</option>${members.filter(item=>item.role!=='admin').map(item=>`<option value="${escapeHtml(item.id)}" ${activityUserFilter===item.id?'selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select>`:'';
   const metricsClass = isAdmin ? 'metrics metrics-admin-full' : 'metrics';
-  return `<section class="welcome"><div><div class="eyebrow">${isAdmin ? 'PAINEL DO ADMINISTRADOR' : 'SEU ESPAÇO DE TRABALHO'}</div><h1>Olá, ${welcomeName} <span style="color:var(--blue)">✦</span></h1><p>Um novo dia para fazer boas ideias acontecerem.</p></div><div class="welcome-actions">${isAdmin ? `<button class="soft-btn" data-open-view="accounts">${svg('users', 14)} Ver contas</button><button class="primary-btn compact" data-open-view="create-account">${svg('plus', 14)} Nova conta</button>` : `<button class="soft-btn" id="copy-login">${svg('copy', 14)} Copiar meu login</button>`}<button class="soft-btn" data-open-view="ranking">${svg('chart', 14)} Ranking</button><button class="soft-btn" data-open-view="links">${svg('link', 14)} ${isAdmin ? 'Analisar links' : 'Meus links'}</button></div></section><section class="${metricsClass}">${(dashboardData?.stats || []).map(metricCard).join('')}</section><section><div class="section-title"><div><h2>Ritmo da operação</h2><p>${activityData.links||0} links enviados · ${activityData.approved||0} aprovados nesta visão</p></div>${activityFilter}</div><div class="content-grid"><article class="panel"><div class="panel-head"><h3>Movimento dos links</h3><span>Últimos 7 dias</span></div>${chartMarkup()}</article><article class="panel"><div class="panel-head"><h3>Status do sistema</h3><span class="module-state"><i></i> Online</span></div><div class="module-list"><div class="module-row"><span class="module-icon">${svg('spark', 15)}</span><span class="module-copy"><strong>Equipe em movimento</strong><small>Ranking e atividade atualizados</small></span><span class="module-state"><i></i> Ativo</span></div><div class="module-row"><span class="module-icon purple">${svg('shield', 15)}</span><span class="module-copy"><strong>Acesso protegido</strong><small>Contas geridas pelo administrador</small></span><span class="module-state"><i></i> Seguro</span></div></div></article></div><div class="access-banner"><span class="access-icon">${svg('lock', 16)}</span><span class="access-copy"><strong>${isAdmin ? 'Acesso administrativo' : 'Acesso individual'}</strong><p>${isAdmin ? 'Métricas financeiras visíveis somente para o administrador.' : 'Seu login é pessoal. Fale com o administrador para dúvidas.'}</p></span>${isAdmin ? `<span class="role-pill">Administrador</span>` : `<span class="role-pill">${escapeHtml(current?.username)}</span>`}</div><div class="cnpj-banner"><div class="cnpj-banner-preview"><img src="/tutorial/referencia-consulta-cnpj.png" alt="Referência visual de consulta pública de CNPJ" loading="lazy"></div><div class="cnpj-banner-copy"><span class="eyebrow">CNPJ</span><strong>Consulta pública de CNPJ</strong><p>Acesse a ferramenta de consulta com sua conta — sem precisar de senha.</p><button class="primary-btn compact" type="button" id="open-cnpj-portal">${svg('arrow', 14)} Acessar Consulta de CNPJ</button></div></div><a class="cnpj-banner sms24-card" href="https://sms24h.org/" target="_blank" rel="noopener noreferrer" aria-label="Abrir SMS24 em uma nova aba"><div class="cnpj-banner-preview"><img src="/tutorial/banner-sms24.png" alt="Compras de números virtuais pelo SMS24" loading="lazy"></div><span class="cnpj-banner-copy"><span class="eyebrow">SMS24</span><strong>Compra de números virtuais</strong><p>Acesse o SMS24 diretamente pelo espaço de trabalho.</p><span class="primary-btn compact sms24-link-button">${svg('arrow', 14)} Acessar SMS24 <i class="ic ri-arrow-right-up-line" aria-hidden="true"></i></span></span></a></section>`;
+  return `<section class="welcome"><div><div class="eyebrow">${isAdmin ? 'PAINEL DO ADMINISTRADOR' : 'SEU ESPAÇO DE TRABALHO'}</div><h1>Olá, ${welcomeName} <span style="color:var(--blue)">✦</span></h1><p>Um novo dia para fazer boas ideias acontecerem.</p></div><div class="welcome-actions">${isAdmin ? `<button class="soft-btn" data-open-view="accounts">${svg('users', 14)} Ver contas</button><button class="primary-btn compact" data-open-view="create-account">${svg('plus', 14)} Nova conta</button>` : `<button class="soft-btn" id="copy-login">${svg('copy', 14)} Copiar meu login</button>`}<button class="soft-btn" data-open-view="ranking">${svg('chart', 14)} Ranking</button><button class="soft-btn" data-open-view="links">${svg('link', 14)} ${isAdmin ? 'Analisar links' : 'Meus links'}</button></div></section><section class="${metricsClass}">${(dashboardData?.stats || []).map(metricCard).join('')}</section><section><div class="section-title"><div><h2>Ritmo da operação</h2><p>${activityData.links||0} links enviados · ${activityData.approved||0} aprovados nesta visão</p></div>${activityFilter}</div><div class="content-grid"><article class="panel"><div class="panel-head"><h3>Movimento dos links</h3><span>Últimos 7 dias</span></div>${chartMarkup()}</article><article class="panel"><div class="panel-head"><h3>Status do sistema</h3><span class="module-state"><i></i> Online</span></div><div class="module-list"><div class="module-row"><span class="module-icon">${svg('spark', 15)}</span><span class="module-copy"><strong>Equipe em movimento</strong><small>Ranking e atividade atualizados</small></span><span class="module-state"><i></i> Ativo</span></div><div class="module-row"><span class="module-icon purple">${svg('shield', 15)}</span><span class="module-copy"><strong>Acesso protegido</strong><small>Contas geridas pelo administrador</small></span><span class="module-state"><i></i> Seguro</span></div></div></article></div><div class="access-banner"><span class="access-icon">${svg('lock', 16)}</span><span class="access-copy"><strong>${isAdmin ? 'Acesso administrativo' : 'Acesso individual'}</strong><p>${isAdmin ? 'Métricas financeiras visíveis somente para o administrador.' : 'Seu login é pessoal. Fale com o administrador para dúvidas.'}</p></span>${isAdmin ? `<span class="role-pill">Administrador</span>` : `<span class="role-pill">${escapeHtml(current?.username)}</span>`}</div><div class="cnpj-banner"><div class="cnpj-banner-preview"><img src="/smslogo.png" alt="Compras de Números Virtuais — Império Digital" loading="lazy"></div><div class="cnpj-banner-copy"><span class="eyebrow">NÚMERO VIRTUAL</span><strong>Compras de Números Virtuais</strong><p>Compre números do Facebook com código SMS direto. Rápido, seguro e integrado.</p><button class="primary-btn compact" type="button" data-open-view="sms">${svg('arrow', 14)} Comprar número</button></div></div><a class="cnpj-banner sms24-card" href="https://sms24h.org/" target="_blank" rel="noopener noreferrer" aria-label="Abrir SMS24 em uma nova aba"><div class="cnpj-banner-preview"><img src="/tutorial/banner-sms24.png" alt="Compras de números virtuais pelo SMS24" loading="lazy"></div><span class="cnpj-banner-copy"><span class="eyebrow">SMS24</span><strong>Compra de números virtuais</strong><p>Acesse o SMS24 diretamente pelo espaço de trabalho.</p><span class="primary-btn compact sms24-link-button">${svg('arrow', 14)} Acessar SMS24 <i class="ic ri-arrow-right-up-line" aria-hidden="true"></i></span></span></a></section>`;
 }
 function tutorialView() {
   const steps = [
@@ -977,12 +984,124 @@ function waNumberCardHtml(n, team) {
   </article>`;
 }
 
+/* ═══════════════════════════════════════════
+   NÚMERO VIRTUAL — FACEBOOK (SMS24)
+═══════════════════════════════════════════ */
+const FB_ICON_SVG = `<svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#1877F2"/><path fill="#fff" d="M21.5 20.5l.6-4H18V13c0-1.1.5-2.1 2.2-2.1H22V7.4s-1.6-.3-3.1-.3c-3.2 0-5.3 1.9-5.3 5.4V16.5h-3.5v4H13.6V31.8A16.1 16.1 0 0 0 16 32a16.1 16.1 0 0 0 2.4-.2V20.5h3.1z"/></svg>`;
+const SMS_STATUS_LABEL = { waiting: 'Aguardando SMS', received: 'Código recebido', confirmed: 'Confirmado', cancelled: 'Cancelado' };
+const SMS_STATUS_CLASS = { waiting: 'sms-waiting', received: 'sms-received', confirmed: 'sms-confirmed', cancelled: 'sms-cancelled' };
+
+function smsActivationCard(a, isAdmin) {
+  const statusLabel = SMS_STATUS_LABEL[a.status] || a.status;
+  const statusClass = SMS_STATUS_CLASS[a.status] || '';
+  const waiting = a.status === 'waiting';
+  const received = a.status === 'received';
+  const done = a.status === 'confirmed' || a.status === 'cancelled';
+  const ago = (() => { const d = Math.floor((Date.now() - new Date(a.createdAt)) / 60000); return d < 1 ? 'agora' : d < 60 ? `${d} min` : `${Math.floor(d/60)}h`; })();
+  return `<article class="sms-card panel ${statusClass}" data-activation-id="${escapeHtml(a.activationId)}">
+    <div class="sms-card-header">
+      <span class="sms-service-icon">${FB_ICON_SVG}</span>
+      <div class="sms-card-info">
+        <strong class="sms-service-name">Facebook</strong>
+        <span class="sms-phone-number">+${escapeHtml(a.phoneNumber)}${a.ddd ? ` · DDD ${escapeHtml(a.ddd)}` : ''}</span>
+        ${isAdmin ? `<span class="sms-owner-tag">${svg('users', 11)} ${escapeHtml(a.userName)}</span>` : ''}
+      </div>
+      <div class="sms-card-right">
+        <span class="sms-status-pill ${statusClass}">${statusLabel}</span>
+        <span class="sms-time">${ago}</span>
+      </div>
+    </div>
+    ${received ? `<div class="sms-code-bubble"><span class="sms-code-label">Código SMS</span><strong class="sms-code-value">${escapeHtml(a.smsCode || '')}</strong><button class="soft-btn sms-copy-code" data-code="${escapeHtml(a.smsCode || '')}">${svg('copy', 13)} Copiar</button></div>` : ''}
+    ${!done ? `<div class="sms-card-actions">
+      ${waiting ? `<span class="sms-wait-hint">${svg('clock', 13)} Aguardando código...</span>` : ''}
+      ${received ? `<button class="primary-btn compact" data-sms-confirm="${escapeHtml(a.activationId)}">${svg('check', 13)} Confirmar e encerrar</button>` : ''}
+      <button class="danger-btn" data-sms-cancel="${escapeHtml(a.activationId)}">${svg('x', 13)} Cancelar</button>
+    </div>` : ''}
+  </article>`;
+}
+
+function smsView() {
+  const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
+  const myActive = smsActivations.filter(a => (isAdmin || a.userId === current.id) && (a.status === 'waiting' || a.status === 'received'));
+  const myHistory = smsActivations.filter(a => (isAdmin || a.userId === current.id) && (a.status === 'confirmed' || a.status === 'cancelled'));
+
+  return `<section class="admin-section sms-page">
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">NÚMERO VIRTUAL</div>
+        <h2>Número do Facebook</h2>
+        <p>Compre um número virtual brasileiro para verificar contas do Facebook. O código SMS chega em segundos.</p>
+      </div>
+      ${isAdmin && smsBalance ? `<div class="sms-balance-badge"><span class="sms-balance-label">${svg('wallet', 14)} Saldo SMS24</span><strong class="sms-balance-value">${escapeHtml(smsBalance.balanceFormatted || 'R$ 0,00')}</strong></div>` : ''}
+    </div>
+
+    <!-- COMPRAR NÚMERO -->
+    <article class="panel sms-buy-panel">
+      <div class="sms-buy-header">
+        <span class="sms-buy-icon">${FB_ICON_SVG}</span>
+        <div>
+          <strong>Comprar número — Facebook</strong>
+          <p>Escolha o DDD desejado (opcional) e clique em comprar. O número aparece abaixo em segundos.</p>
+        </div>
+      </div>
+      <form id="sms-buy-form" class="sms-buy-form">
+        <div class="sms-ddd-wrap">
+          <label class="modal-field sms-ddd-field">
+            <span>DDD (opcional)</span>
+            <input id="sms-ddd-input" name="ddd" type="text" placeholder="Ex.: 11, 21, 18…" maxlength="2" inputmode="numeric" pattern="\\d{0,2}">
+          </label>
+          <span class="sms-ddd-hint">Deixe em branco para qualquer região</span>
+        </div>
+        <div class="login-error" id="sms-buy-error"></div>
+        <button class="primary-btn sms-buy-btn" type="submit" id="sms-buy-btn">
+          ${FB_ICON_SVG} Comprar número
+        </button>
+      </form>
+    </article>
+
+    <!-- ATIVAÇÕES EM ANDAMENTO -->
+    <div class="section-title" style="margin-top:24px">
+      <div><h2>Em andamento</h2><p>${myActive.length} ativação(ões) ativa(s)</p></div>
+      ${myActive.length ? `<button class="soft-btn" id="sms-refresh-btn">${svg('clock', 13)} Atualizar status</button>` : ''}
+    </div>
+    <div id="sms-active-list" class="sms-list">
+      ${myActive.length ? myActive.map(a => smsActivationCard(a, isAdmin)).join('') : `<div class="records-empty"><strong>Nenhuma ativação em andamento</strong><p>Compre um número acima para começar.</p></div>`}
+    </div>
+
+    <!-- HISTÓRICO -->
+    ${myHistory.length ? `<div class="section-title" style="margin-top:24px"><div><h2>Histórico</h2><p>${myHistory.length} ativações concluídas</p></div></div>
+    <div class="sms-list sms-list-history">
+      ${myHistory.map(a => smsActivationCard(a, isAdmin)).join('')}
+    </div>` : ''}
+  </section>`;
+}
+
+async function smsPollActive() {
+  const active = smsActivations.filter(a => a.status === 'waiting' || a.status === 'received');
+  if (!active.length) return;
+  for (const a of active) {
+    try {
+      const r = await api(`/api/sms/status/${encodeURIComponent(a.activationId)}`, { headers: { 'X-CSRF-Token': csrf } });
+      const updated = r.activation;
+      if (updated.status !== a.status || updated.smsCode !== a.smsCode) {
+        const idx = smsActivations.findIndex(x => x.activationId === a.activationId);
+        if (idx >= 0) smsActivations[idx] = updated;
+        // Atualiza card na UI sem re-renderizar tudo
+        const card = document.querySelector(`[data-activation-id="${CSS.escape(a.activationId)}"]`);
+        const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
+        if (card) card.outerHTML = smsActivationCard(updated, isAdmin);
+        else if (activeView === 'sms') renderDashboard();
+      }
+    } catch {}
+  }
+}
+
 function renderDashboard() {
   const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
   if (!isAdmin && !['overview', 'links', 'settings', 'ranking', 'tutorial'].includes(activeView)) activeView = 'overview';
   const welcomeName = escapeHtml(current?.name?.split(' ')[0] || 'equipe');
   const pendingBadge = dashboardData?.pendingCount ? String(dashboardData.pendingCount) : '';
-  const pageTitles = { overview: 'Visão geral', 'create-account': 'Criar conta', accounts: 'Contas registradas', rates: 'Valores por perfil', links: isAdmin ? 'Gestão de links' : 'Meus links', ranking: 'Ranking', access: 'Histórico de acessos', tutorial: 'Tutoriais', records: 'Registros', whatsapp: 'WhatsApp', settings: 'Configurações' };
+  const pageTitles = { overview: 'Visão geral', 'create-account': 'Criar conta', accounts: 'Contas registradas', rates: 'Valores por perfil', links: isAdmin ? 'Gestão de links' : 'Meus links', ranking: 'Ranking', access: 'Histórico de acessos', tutorial: 'Tutoriais', records: 'Registros', whatsapp: 'WhatsApp', sms: 'Número Virtual', settings: 'Configurações' };
   const page = activeView === 'overview' ? overviewView(isAdmin, welcomeName)
     : activeView === 'create-account' && isAdmin ? createAccountView()
     : activeView === 'accounts' && isAdmin ? registeredAccountsView()
@@ -993,11 +1112,12 @@ function renderDashboard() {
     : activeView === 'tutorial' ? tutorialView()
     : activeView === 'records' && isAdmin ? recordsView()
     : activeView === 'whatsapp' && isAdmin ? whatsappView()
+    : activeView === 'sms' ? smsView()
     : activeView === 'settings' ? settingsView()
     : overviewView(isAdmin, welcomeName);
   const navigation = isAdmin
-    ? `${navItem('overview', 'Métricas', 'grid')}${navItem('create-account', 'Criar conta', 'plus')}${navItem('accounts', 'Gestão de contas', 'users', String(members.filter(member => member.role !== 'admin').length))}${navItem('rates', 'Valores dos links', 'spark')}${navItem('links', 'Gestão de links', 'link', pendingBadge)}${navItem('ranking', 'Ranking', 'chart')}${navItem('tutorial', 'Tutoriais', 'play')}${navItem('access', 'Histórico de acessos', 'shield')}<div class="nav-divider"></div>${navItem('records', 'Registros', 'book')}${navItem('whatsapp', 'WhatsApp', 'whatsapp')}<div class="nav-divider"></div>${navItem('settings', 'Configurações', 'settings')}`
-    : `${navItem('overview', 'Visão geral', 'grid')}${navItem('links', 'Meus links', 'link', pendingBadge)}${navItem('ranking', 'Ranking', 'chart')}${navItem('tutorial', 'Tutoriais', 'book')}<div class="nav-divider"></div>${navItem('settings', 'Configurações', 'settings')}`;
+    ? `${navItem('overview', 'Métricas', 'grid')}${navItem('create-account', 'Criar conta', 'plus')}${navItem('accounts', 'Gestão de contas', 'users', String(members.filter(member => member.role !== 'admin').length))}${navItem('rates', 'Valores dos links', 'spark')}${navItem('links', 'Gestão de links', 'link', pendingBadge)}${navItem('ranking', 'Ranking', 'chart')}${navItem('sms', 'Nº Virtual', 'phone')}${navItem('tutorial', 'Tutoriais', 'play')}${navItem('access', 'Histórico de acessos', 'shield')}<div class="nav-divider"></div>${navItem('records', 'Registros', 'book')}${navItem('whatsapp', 'WhatsApp', 'whatsapp')}<div class="nav-divider"></div>${navItem('settings', 'Configurações', 'settings')}`
+    : `${navItem('overview', 'Visão geral', 'grid')}${navItem('links', 'Meus links', 'link', pendingBadge)}${navItem('ranking', 'Ranking', 'chart')}${navItem('sms', 'Nº Virtual', 'phone')}${navItem('tutorial', 'Tutoriais', 'book')}<div class="nav-divider"></div>${navItem('settings', 'Configurações', 'settings')}`;
   app.innerHTML = `<div class="dashboard">${dashboardData?.impersonating ? `<div class="impersonate-banner" style="grid-column:1/-1"><span>Você está visualizando o espaço de <strong>${escapeHtml(current.name)}</strong>.</span><button class="soft-btn" id="return-admin">${svg('arrow', 13)} Voltar à administração</button></div>` : ''}<aside class="sidebar"><div class="sidebar-brand">${brand()}</div><div class="side-label">Espaço de trabalho</div><nav class="nav">${navigation}</nav><div class="sidebar-bottom"><div class="workspace-card"><div class="workspace-card-head"><span class="workspace-icon">${svg('wave', 15)}</span><strong>Operação organizada</strong></div><p>Links, equipe e métricas da Império Digital em um só lugar.</p></div><div class="side-profile">${avatarMarkup(current)}<span class="profile-copy"><strong>${escapeHtml(current?.name)}</strong><small>${isAdmin ? 'Administrador' : 'Membro da equipe'}</small></span><button class="icon-btn" title="Sair da conta" id="logout">${svg('logout', 15)}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">IMPÉRIO DIGITAL&nbsp; / &nbsp;<b>${pageTitles[activeView] || 'Visão geral'}</b></div><div class="top-actions"><span class="top-time">${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date())}</span><div class="notification-wrap"><button class="notification-toggle" id="notification-toggle" title="Notificações">${svg('bell', 17)}<span id="notification-count" class="notification-count" ${unreadNotifications?'':'hidden'}>${unreadNotifications>9?'9+':unreadNotifications}</span></button><div class="notification-panel" id="notification-panel">${notificationMarkup()}</div></div></div></header><div class="page">${page}</div></main></div>`;
   document.querySelector('#logout')?.addEventListener('click', logout);
   document.querySelector('#return-admin')?.addEventListener('click', returnAdmin);
@@ -1248,6 +1368,75 @@ function renderDashboard() {
       notify('Usuário atribuído e notificado.');
     } catch (err) { notify(err.message); }
   }));
+
+  // ── SMS número virtual bindings ─────────────────────────────────────────
+  document.querySelector('#sms-buy-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const btn = document.querySelector('#sms-buy-btn');
+    const errEl = document.querySelector('#sms-buy-error');
+    const ddd = document.querySelector('#sms-ddd-input')?.value.replace(/\D/g,'') || '';
+    btn.disabled = true;
+    btn.innerHTML = `${svg('clock', 14)} Comprando…`;
+    errEl.classList.remove('show');
+    try {
+      const r = await api('/api/sms/buy', { method: 'POST', body: JSON.stringify({ ddd }), headers: { 'X-CSRF-Token': csrf } });
+      smsActivations.unshift(r.activation);
+      notify(`Número +${r.activation.phoneNumber} comprado! Aguardando código SMS…`);
+      renderDashboard();
+      // Inicia polling automático
+      if (smsPollTimer) clearInterval(smsPollTimer);
+      smsPollTimer = setInterval(smsPollActive, 15000);
+    } catch (err) { errEl.textContent = err.message; errEl.classList.add('show'); }
+    finally { btn.disabled = false; btn.innerHTML = `${FB_ICON_SVG} Comprar número`; }
+  });
+
+  document.querySelector('#sms-refresh-btn')?.addEventListener('click', async () => {
+    await smsPollActive();
+    notify('Status atualizado.');
+  });
+
+  // Confirmar e cancelar por delegação
+  document.querySelector('#sms-active-list')?.addEventListener('click', async event => {
+    const confirmBtn = event.target.closest('[data-sms-confirm]');
+    if (confirmBtn) {
+      const id = confirmBtn.dataset.smsConfirm;
+      try {
+        await api(`/api/sms/confirm/${encodeURIComponent(id)}`, { method: 'POST', body: '{}', headers: { 'X-CSRF-Token': csrf } });
+        const idx = smsActivations.findIndex(a => a.activationId === id);
+        if (idx >= 0) smsActivations[idx].status = 'confirmed';
+        notify('Ativação confirmada e encerrada.');
+        renderDashboard();
+      } catch (err) { notify(err.message); }
+      return;
+    }
+    const cancelBtn = event.target.closest('[data-sms-cancel]');
+    if (cancelBtn) {
+      const id = cancelBtn.dataset.smsCancel;
+      if (!confirm('Cancelar esta ativação? O número será devolvido ao pool.')) return;
+      try {
+        await api(`/api/sms/cancel/${encodeURIComponent(id)}`, { method: 'POST', body: '{}', headers: { 'X-CSRF-Token': csrf } });
+        const idx = smsActivations.findIndex(a => a.activationId === id);
+        if (idx >= 0) smsActivations[idx].status = 'cancelled';
+        notify('Ativação cancelada.');
+        renderDashboard();
+      } catch (err) { notify(err.message); }
+      return;
+    }
+    const copyBtn = event.target.closest('.sms-copy-code');
+    if (copyBtn) {
+      try { await copyTextToClipboard(copyBtn.dataset.code); notify('Código copiado!'); }
+      catch { notify(copyBtn.dataset.code); }
+    }
+  });
+
+  // Inicia/para polling quando na aba SMS
+  if (activeView === 'sms') {
+    if (smsPollTimer) clearInterval(smsPollTimer);
+    const hasActive = smsActivations.some(a => a.status === 'waiting' || a.status === 'received');
+    if (hasActive) smsPollTimer = setInterval(smsPollActive, 15000);
+  } else {
+    if (smsPollTimer) { clearInterval(smsPollTimer); smsPollTimer = null; }
+  }
 }
 document.addEventListener('click', event => {
   if (event.target.closest?.('#retry-open')) { location.reload(); return; }

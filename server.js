@@ -20,6 +20,7 @@ const ACCESS_FILE = path.join(DATA_DIR, 'access-history.json');
 const ACCESS_REQUESTS_FILE = path.join(DATA_DIR, 'access-requests.json');
 const RECORDS_FILE = path.join(DATA_DIR, 'records.json');
 const WHATSAPP_FILE = path.join(DATA_DIR, 'whatsapp.json');
+const SMS_ACTIVATIONS_FILE = path.join(DATA_DIR, 'sms-activations.json');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const DEFAULT_BM_SALE_PRICES = Object.freeze({ 250: 0, 2000: 30000 });
 const sessions = new Map();
@@ -143,6 +144,7 @@ let accessHistory = loadList(ACCESS_FILE);
 let accessRequests = loadList(ACCESS_REQUESTS_FILE);
 let records = loadList(RECORDS_FILE);
 let whatsappNumbers = loadList(WHATSAPP_FILE);
+let smsActivations = loadList(SMS_ACTIVATIONS_FILE);
 let bmSalePrices = loadAppSettings();
 let fingerprintsUpdated = false;
 for (const link of links) {
@@ -266,7 +268,7 @@ function deviceKeyHash(userId, value) {
 }
 
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.ico': 'image/x-icon' };
-const publicFiles = new Set(['/index.html', '/styles.css', '/app.js', '/logo-digital.png', '/logo-mark.png', '/favicon-equipe-digital.png', '/imperio-mark.png', '/imperio-logo.png']);
+const publicFiles = new Set(['/index.html', '/styles.css', '/app.js', '/logo-digital.png', '/logo-mark.png', '/favicon-equipe-digital.png', '/imperio-mark.png', '/imperio-logo.png', '/smslogo.png']);
 const publicTutorialAsset = pathname => /^\/tutorial\/[a-z0-9_-]{1,64}\.(?:mp4|webm|png|jpe?g|webp)$/i.test(pathname);
 const securityHeaders = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
@@ -977,6 +979,128 @@ async function handleApi(req, res, url) {
       }
     }
     return json(res, 200, { number });
+  }
+  // ── SMS24 NÚMERO VIRTUAL ──────────────────────────────────────────────────
+  const SMS_API = 'https://api.sms24h.org/stubs/handler_api';
+  const smsKey = () => process.env.SMS24_API_KEY || '';
+  async function smsGet(params) {
+    const url = `${SMS_API}?api_key=${encodeURIComponent(smsKey())}&${Object.entries(params).map(([k,v])=>`${k}=${encodeURIComponent(v)}`).join('&')}`;
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    return r.text();
+  }
+  // GET /api/sms/balance — saldo (admin only)
+  if (url.pathname === '/api/sms/balance' && req.method === 'GET') {
+    if (user.role !== 'admin' || found.session.adminMode) return json(res, 403, { error: 'Apenas o administrador pode ver o saldo.' });
+    if (!smsKey()) return json(res, 503, { error: 'SMS24_API_KEY não configurada.' });
+    try {
+      const text = await smsGet({ action: 'getBalance' });
+      if (text.startsWith('ACCESS_BALANCE:')) {
+        const balance = parseFloat(text.split(':')[1]);
+        return json(res, 200, { balance, balanceFormatted: `R$ ${balance.toFixed(2).replace('.',',')}` });
+      }
+      return json(res, 502, { error: `SMS24: ${text}` });
+    } catch (e) { return json(res, 502, { error: `Falha ao conectar na SMS24: ${e.message}` }); }
+  }
+  // POST /api/sms/buy — compra número do Facebook com DDD
+  if (url.pathname === '/api/sms/buy' && req.method === 'POST') {
+    if (!smsKey()) return json(res, 503, { error: 'SMS24_API_KEY não configurada. Configure nas variáveis de ambiente da Vercel.' });
+    let body; try { body = await readBody(req); } catch (e) { return json(res, 400, { error: e.message }); }
+    const ddd = String(body.ddd || '').replace(/\D/g, '').slice(0, 2);
+    if (ddd && (ddd.length !== 2)) return json(res, 400, { error: 'DDD deve ter 2 dígitos.' });
+    try {
+      // Service: fb (Facebook), country=73 (Brasil), operator = ddd se fornecido
+      const params = { action: 'getNumber', service: 'fb', country: '73' };
+      if (ddd) params.operator = ddd;
+      const text = await smsGet(params);
+      if (text.startsWith('ACCESS_NUMBER:')) {
+        const parts = text.split(':');
+        const activationId = parts[1];
+        const phoneNumber = parts[2];
+        const activation = {
+          id: crypto.randomUUID(),
+          activationId,
+          phoneNumber,
+          ddd: ddd || null,
+          service: 'Facebook',
+          serviceCode: 'fb',
+          status: 'waiting', // waiting | received | confirmed | cancelled
+          smsCode: null,
+          userId: user.id,
+          userName: user.name,
+          username: user.username,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        smsActivations.unshift(activation);
+        if (smsActivations.length > 5000) smsActivations.length = 5000;
+        saveList(SMS_ACTIVATIONS_FILE, smsActivations);
+        return json(res, 201, { activation });
+      }
+      if (text === 'NO_NUMBERS') return json(res, 404, { error: 'Nenhum número disponível para Facebook com este DDD agora. Tente sem DDD ou tente mais tarde.' });
+      if (text === 'NO_BALANCE') return json(res, 402, { error: 'Saldo insuficiente na SMS24. O administrador precisa recarregar.' });
+      return json(res, 502, { error: `SMS24: ${text}` });
+    } catch (e) { return json(res, 502, { error: `Falha ao conectar na SMS24: ${e.message}` }); }
+  }
+  // GET /api/sms/status/:activationId — atualiza status/código
+  const smsStatusId = url.pathname.match(/^\/api\/sms\/status\/([^/]+)$/)?.[1];
+  if (smsStatusId && req.method === 'GET') {
+    const activation = smsActivations.find(a => a.activationId === smsStatusId);
+    if (!activation) return json(res, 404, { error: 'Ativação não encontrada.' });
+    if (activation.userId !== user.id && user.role !== 'admin') return json(res, 403, { error: 'Acesso negado.' });
+    if (activation.status === 'confirmed' || activation.status === 'cancelled') return json(res, 200, { activation });
+    if (!smsKey()) return json(res, 200, { activation });
+    try {
+      const text = await smsGet({ action: 'getStatus', id: smsStatusId });
+      let updated = false;
+      if (text.startsWith('STATUS_WAIT_CODE')) { activation.status = 'waiting'; updated = true; }
+      else if (text.startsWith('STATUS_OK:')) {
+        const code = text.split(':')[1];
+        activation.smsCode = code;
+        activation.status = 'received';
+        activation.updatedAt = new Date().toISOString();
+        updated = true;
+        // Notifica usuário
+        addNotification(activation.userId, 'sms-code', 'Código SMS recebido!', `Número +${activation.phoneNumber}: código ${code} para ${activation.service}.`, { activationId: activation.activationId });
+        for (const admin of users.filter(u => u.role === 'admin' && u.active)) {
+          if (admin.id !== activation.userId) addNotification(admin.id, 'sms-code', 'Código SMS recebido', `${activation.userName}: +${activation.phoneNumber} → ${code}`, {});
+        }
+      }
+      else if (text === 'STATUS_CANCEL') { activation.status = 'cancelled'; activation.updatedAt = new Date().toISOString(); updated = true; }
+      if (updated) saveList(SMS_ACTIVATIONS_FILE, smsActivations);
+      return json(res, 200, { activation });
+    } catch { return json(res, 200, { activation }); }
+  }
+  // POST /api/sms/confirm/:activationId — confirma uso do código (status 6)
+  const smsConfirmId = url.pathname.match(/^\/api\/sms\/confirm\/([^/]+)$/)?.[1];
+  if (smsConfirmId && req.method === 'POST') {
+    const activation = smsActivations.find(a => a.activationId === smsConfirmId);
+    if (!activation) return json(res, 404, { error: 'Ativação não encontrada.' });
+    if (activation.userId !== user.id && user.role !== 'admin') return json(res, 403, { error: 'Acesso negado.' });
+    if (smsKey()) { try { await smsGet({ action: 'setStatus', status: '6', id: smsConfirmId }); } catch {} }
+    activation.status = 'confirmed';
+    activation.updatedAt = new Date().toISOString();
+    saveList(SMS_ACTIVATIONS_FILE, smsActivations);
+    return json(res, 200, { activation });
+  }
+  // POST /api/sms/cancel/:activationId — cancela (status 8)
+  const smsCancelId = url.pathname.match(/^\/api\/sms\/cancel\/([^/]+)$/)?.[1];
+  if (smsCancelId && req.method === 'POST') {
+    const activation = smsActivations.find(a => a.activationId === smsCancelId);
+    if (!activation) return json(res, 404, { error: 'Ativação não encontrada.' });
+    if (activation.userId !== user.id && user.role !== 'admin') return json(res, 403, { error: 'Acesso negado.' });
+    if (smsKey()) { try { await smsGet({ action: 'setStatus', status: '8', id: smsCancelId }); } catch {} }
+    activation.status = 'cancelled';
+    activation.updatedAt = new Date().toISOString();
+    saveList(SMS_ACTIVATIONS_FILE, smsActivations);
+    return json(res, 200, { activation });
+  }
+  // GET /api/sms/history — histórico de ativações
+  if (url.pathname === '/api/sms/history' && req.method === 'GET') {
+    const isAdminView = user.role === 'admin' && !found.session.adminMode;
+    const list = isAdminView
+      ? smsActivations.slice(0, 200)
+      : smsActivations.filter(a => a.userId === user.id).slice(0, 100);
+    return json(res, 200, { activations: list });
   }
   return json(res, 404, { error: 'Rota não encontrada.' });
 }

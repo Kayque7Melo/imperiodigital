@@ -1237,9 +1237,10 @@ function smsView() {
 }
 
 async function smsPollActive() {
-  const active = smsActivations.filter(a => a.status === 'waiting' || a.status === 'received');
-  if (!active.length) return;
-  for (const a of active) {
+  // Só ativações aguardando SMS; ao chegar o código, atualiza o card no local (sem refresh).
+  const waiting = smsActivations.filter(a => a.status === 'waiting');
+  if (!waiting.length) return;
+  for (const a of waiting) {
     try {
       const r = await api(`/api/sms/status/${encodeURIComponent(a.activationId)}`, { headers: { 'X-CSRF-Token': csrf } });
       const updated = r.activation;
@@ -1251,6 +1252,9 @@ async function smsPollActive() {
         const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
         if (card) card.outerHTML = smsActivationCard(updated, isAdmin);
         else if (activeView === 'sms') renderDashboard();
+        if (updated.status === 'received' && a.status !== 'received') {
+          notify(`Código recebido: ${updated.smsCode} · +${updated.phoneNumber}`);
+        }
       }
     } catch {}
   }
@@ -1545,9 +1549,10 @@ function renderDashboard() {
       smsActivations.unshift(r.activation);
       notify(`Número +${r.activation.phoneNumber} comprado! Aguardando código SMS…`);
       renderDashboard();
-      // Inicia polling automático
+      // Inicia polling automático (checa o código a cada 3s)
       if (smsPollTimer) clearInterval(smsPollTimer);
-      smsPollTimer = setInterval(smsPollActive, 15000);
+      smsPollTimer = setInterval(smsPollActive, 3000);
+      smsPollActive();
     } catch (err) { errEl.textContent = err.message; errEl.classList.add('show'); }
     finally { btn.disabled = false; btn.innerHTML = `${FB_ICON_SVG} Comprar número agora`; }
   });
@@ -1603,7 +1608,7 @@ function renderDashboard() {
   if (activeView === 'sms') {
     if (smsPollTimer) clearInterval(smsPollTimer);
     const hasActive = smsActivations.some(a => a.status === 'waiting' || a.status === 'received');
-    if (hasActive) smsPollTimer = setInterval(smsPollActive, 15000);
+    if (hasActive) { smsPollTimer = setInterval(smsPollActive, 3000); smsPollActive(); }
   } else {
     if (smsPollTimer) { clearInterval(smsPollTimer); smsPollTimer = null; }
   }

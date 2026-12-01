@@ -161,7 +161,7 @@ function renderAll() {
 
   // Manage polling
   if (active.length) {
-    if (!pollTimer) pollTimer = setInterval(pollAll, 15000);
+    if (!pollTimer) pollTimer = setInterval(pollAll, 3000);
     if (!tickTimer) tickTimer = setInterval(tickTimers, 1000);
   } else {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -196,23 +196,28 @@ function tickTimers() {
    POLL
 ═══════════════════════════════════════════════════════ */
 async function pollAll() {
-  const active = activations.filter(a => a.status === 'waiting' || a.status === 'received');
-  let changed = false;
-  for (const a of active) {
+  // Só consulta ativações aguardando SMS; ao receber o código, para de consultar e atualiza o card ali mesmo.
+  const waiting = activations.filter(a => a.status === 'waiting');
+  if (!waiting.length) return;
+  for (const a of waiting) {
     try {
       const r   = await apiFetch(`/api/sms/status/${encodeURIComponent(a.activationId)}`);
       const upd = r.activation;
       if (upd.status !== a.status || upd.smsCode !== a.smsCode) {
         const idx = activations.findIndex(x => x.activationId === a.activationId);
         if (idx >= 0) activations[idx] = upd;
-        changed = true;
+
+        const stillActive = upd.status === 'waiting' || upd.status === 'received';
+        const card = document.querySelector(`[data-id="${CSS.escape(a.activationId)}"]`);
+        if (stillActive && card) card.outerHTML = cardHtml(upd); // atualização instantânea no local
+        else renderAll();                                        // saiu da lista ativa → re-render
+
         if (upd.status === 'received' && a.status !== 'received') {
           toast(`Código recebido: ${upd.smsCode} (+${upd.phoneNumber})`);
         }
       }
     } catch {}
   }
-  if (changed) renderAll();
 }
 
 /* ═══════════════════════════════════════════════════════

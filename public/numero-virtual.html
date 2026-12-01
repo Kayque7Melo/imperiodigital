@@ -535,6 +535,7 @@ async function enterApp(user, csrf) {
 ═══════════════════════════════════════════════════════ */
 async function bootstrap() {
   // Tenta a sessão com timeout de 5s
+  let entered = false;
   try {
     const ctrl = new AbortController();
     const tId  = setTimeout(() => ctrl.abort(), 5000);
@@ -548,21 +549,20 @@ async function bootstrap() {
       const sess = await r.json().catch(() => ({}));
       if (sess && sess.user) {
         csrfToken = sess.csrf || null;
-        await enterApp(sess.user, sess.csrf);
-        return;
+        entered = true;
+        try { await enterApp(sess.user, sess.csrf); } catch { entered = false; }
       }
     }
-  } catch (_) {
-    // timeout, rede offline ou 401 — cai no bloqueio
-  }
+  } catch (_) {}
 
-  // Sem sessão válida → mostra bloqueio
-  showBlocked();
+  if (!entered) showBlocked();
 }
 
 function showBlocked() {
-  document.querySelector('#gateChecking').hidden = true;
-  document.querySelector('#gateBlocked').hidden  = false;
+  const c = document.querySelector('#gateChecking');
+  const b = document.querySelector('#gateBlocked');
+  if (c) c.hidden = true;
+  if (b) b.hidden = false;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -664,6 +664,11 @@ document.querySelector('#logoutBtn').addEventListener('click', async () => {
 });
 
 bootstrap();
+// Fallback: se após 6s ainda mostrar "Verificando", força bloqueio
+setTimeout(() => {
+  const c = document.querySelector('#gateChecking');
+  if (c && !c.hidden) showBlocked();
+}, 6000);
 </script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#04080d">
+  <meta name="theme-color" content="#0a0b0d">
   <title>Número Virtual · Império Digital</title>
   <link rel="icon" type="image/png" href="/imperio-mark.png?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,20 +13,20 @@
   <style>
 /* ── Design tokens ── */
 :root{
-  --bg:#04080d;
-  --s1:rgba(255,255,255,.042);
-  --s2:rgba(255,255,255,.026);
-  --bd:rgba(255,255,255,.08);
-  --bd2:rgba(255,255,255,.16);
+  --bg:#0a0b0d;
+  --s1:rgba(255,255,255,.045);
+  --s2:rgba(255,255,255,.024);
+  --bd:rgba(255,255,255,.09);
+  --bd2:rgba(255,255,255,.18);
   --blue:#1877F2;
   --blue2:#4b9eff;
   --teal:#2dd4bf;
   --red:#f87171;
   --gold:#f9c74f;
   --green:#22c55e;
-  --text:#e8f1f8;
-  --t2:#8ca3b8;
-  --t3:#4d6273;
+  --text:#ececee;
+  --t2:#9b9ea4;
+  --t3:#5d6067;
   --font:'DM Sans',system-ui,sans-serif;
   --dp:'Manrope',system-ui,sans-serif;
   --r:14px;
@@ -38,16 +38,15 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(ellipse 80% 60% at 10% -10%,rgba(24,119,242,.16),transparent 55%),
-    radial-gradient(ellipse 60% 50% at 90% 110%,rgba(129,140,248,.12),transparent 55%),
-    radial-gradient(ellipse 50% 40% at 50% 50%,rgba(45,212,191,.06),transparent 60%)}
+    radial-gradient(ellipse 90% 60% at 12% -8%,rgba(255,255,255,.045),transparent 60%),
+    radial-gradient(ellipse 70% 55% at 100% 108%,rgba(255,255,255,.028),transparent 62%)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:none}
 ::selection{background:rgba(24,119,242,.35);color:#fff}
 .ic{display:inline-flex;align-items:center;justify-content:center;line-height:1;vertical-align:middle;font-style:normal;flex:none}
 
 /* ── Topbar ── */
-.topbar{height:60px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);background:rgba(4,8,13,.82);backdrop-filter:blur(20px);position:sticky;top:0;z-index:30}
+.topbar{height:60px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);background:rgba(10,11,13,.82);backdrop-filter:blur(20px);position:sticky;top:0;z-index:30}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none}
 .brand-mark{width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35);flex:none}
 .brand-mark img{width:30px;height:30px;object-fit:contain}
@@ -175,7 +174,7 @@ button{cursor:pointer;background:none;border:none}
 .cancel-btn:hover{background:rgba(248,113,113,.18);transform:translateY(-1px)}
 
 /* Toast */
-.toast-wrap{position:fixed;z-index:60;bottom:28px;left:50%;transform:translate(-50%,16px) scale(.96);opacity:0;pointer-events:none;background:rgba(16,26,36,.92);border:1px solid var(--bd2);color:var(--text);padding:12px 20px;border-radius:14px;font-size:12px;font-weight:500;backdrop-filter:blur(20px);box-shadow:0 18px 50px rgba(0,0,0,.55);transition:.3s var(--ease);display:flex;align-items:center;gap:9px;white-space:nowrap}
+.toast-wrap{position:fixed;z-index:60;bottom:28px;left:50%;transform:translate(-50%,16px) scale(.96);opacity:0;pointer-events:none;background:rgba(23,24,27,.92);border:1px solid var(--bd2);color:var(--text);padding:12px 20px;border-radius:14px;font-size:12px;font-weight:500;backdrop-filter:blur(20px);box-shadow:0 18px 50px rgba(0,0,0,.55);transition:.3s var(--ease);display:flex;align-items:center;gap:9px;white-space:nowrap}
 .toast-wrap.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .toast-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);flex:none}
 

@@ -997,7 +997,7 @@ async function handleApi(req, res, url) {
   // Mapeia códigos de erro do SMS24 (padrão sms-activate) para mensagens em pt-BR.
   function smsErrorMessage(code) {
     const map = {
-      NO_NUMBERS: 'Nenhum número de Facebook disponível no Brasil agora. Tente novamente em instantes.',
+      NO_NUMBERS: 'Nenhum número de Facebook disponível para esse DDD agora. Tente outro DDD ou deixe em "Qualquer DDD".',
       NO_BALANCE: 'Saldo insuficiente na SMS24. O administrador precisa recarregar.',
       BAD_KEY: 'Chave da API SMS24 inválida ou expirada. Verifique a variável SMS24_API_KEY.',
       BAD_ACTION: 'Ação inválida na SMS24.',
@@ -1022,23 +1022,29 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: `SMS24: ${text}` });
     } catch (e) { return json(res, 502, { error: `Falha ao conectar na SMS24: ${e.message}` }); }
   }
-  // POST /api/sms/buy — compra número do Facebook (Brasil, qualquer operadora)
-  // Obs.: o SMS24 segue o protocolo sms-activate — a escolha é por país + operadora,
-  // o DDD não é um parâmetro válido (enviar DDD em "operator" quebra a compra).
+  // POST /api/sms/buy — compra número do Facebook (Brasil). Body opcional: { ddd: "11" }
+  // O SMS24 segue o protocolo sms-activate com a extensão "ddd" para escolher o DDD (área):
+  //   action=getNumber&operator=any&service=fb&country=73&ddd=11
   if (url.pathname === '/api/sms/buy' && req.method === 'POST') {
     if (!smsKey()) return json(res, 503, { error: 'SMS24_API_KEY não configurada. Configure nas variáveis de ambiente da Vercel.' });
+    let body = {};
+    try { body = await readBody(req); } catch { body = {}; }
+    const ddd = String(body?.ddd ?? '').replace(/\D/g, '');
+    if (ddd && ddd.length !== 2) return json(res, 400, { error: 'DDD inválido. Informe 2 dígitos ou deixe em "Qualquer DDD".' });
     try {
-      // country=73 = Brasil, service=fb = Facebook
-      const text = await smsGet({ action: 'getNumber', service: 'fb', country: '73' });
+      // country=73 = Brasil, service=fb = Facebook, operator=any = qualquer operadora
+      const params = { action: 'getNumber', operator: 'any', service: 'fb', country: '73' };
+      if (ddd) params.ddd = ddd;
+      const text = await smsGet(params);
       if (text.startsWith('ACCESS_NUMBER:')) {
         const [, activationId, phoneNumber] = text.split(':');
         const digits = String(phoneNumber).replace(/\D/g, '');
-        const ddd = digits.length >= 12 && digits.startsWith('55') ? digits.slice(2, 4) : digits.slice(0, 2);
+        const numberDdd = digits.length >= 12 && digits.startsWith('55') ? digits.slice(2, 4) : digits.slice(0, 2);
         const activation = {
           id: crypto.randomUUID(),
           activationId,
           phoneNumber,
-          ddd: ddd || null,
+          ddd: numberDdd || null,
           service: 'Facebook',
           serviceCode: 'fb',
           status: 'waiting', // waiting | received | confirmed | cancelled

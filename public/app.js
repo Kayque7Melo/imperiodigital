@@ -1159,6 +1159,9 @@ function smsActivationCard(a, isAdmin) {
   </article>`;
 }
 
+// DDDs brasileiros (área) — opcional na compra do número virtual
+const SMS_DDD_LIST = ['11','12','13','14','15','16','17','18','19','21','22','24','27','28','31','32','33','34','35','37','38','41','42','43','44','45','46','47','48','49','51','53','54','55','61','62','63','64','65','66','67','68','69','71','73','74','75','77','79','81','82','83','84','85','86','87','88','89','91','92','93','94','95','96','97','98','99'];
+
 function smsView() {
   const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
   const mine = a => isAdmin || a.userId === current.id;
@@ -1190,7 +1193,7 @@ function smsView() {
         <span class="sms-buy-icon">${FB_ICON_SVG}</span>
         <div>
           <strong>Comprar número — Facebook</strong>
-          <p>Número brasileiro (qualquer DDD). Chega em segundos e fica ativo por 20 minutos.</p>
+          <p>Escolha um DDD específico ou deixe em qualquer um. Chega em segundos e fica ativo por 20 minutos.</p>
         </div>
       </div>
       <div class="sms-perks">
@@ -1199,6 +1202,13 @@ function smsView() {
         <span class="sms-perk">${svg('copy', 13)} Código copiável</span>
       </div>
       <form id="sms-buy-form" class="sms-buy-form">
+        <label class="sms-ddd-field">
+          <span class="sms-ddd-label">${svg('phone', 12)} DDD (opcional)</span>
+          <select id="sms-ddd-select" class="sms-ddd-select">
+            <option value="">Qualquer DDD</option>
+            ${SMS_DDD_LIST.map(d => `<option value="${d}">DDD ${d}</option>`).join('')}
+          </select>
+        </label>
         <div class="login-error" id="sms-buy-error"></div>
         <button class="primary-btn sms-buy-btn" type="submit" id="sms-buy-btn">
           ${FB_ICON_SVG} Comprar número agora
@@ -1523,11 +1533,12 @@ function renderDashboard() {
     event.preventDefault();
     const btn = document.querySelector('#sms-buy-btn');
     const errEl = document.querySelector('#sms-buy-error');
+    const ddd = document.querySelector('#sms-ddd-select')?.value || '';
     btn.disabled = true;
     btn.innerHTML = `${svg('clock', 14)} Comprando…`;
     errEl.classList.remove('show');
     try {
-      const r = await api('/api/sms/buy', { method: 'POST', body: '{}', headers: { 'X-CSRF-Token': csrf } });
+      const r = await api('/api/sms/buy', { method: 'POST', body: JSON.stringify({ ddd }), headers: { 'X-CSRF-Token': csrf } });
       smsActivations.unshift(r.activation);
       notify(`Número +${r.activation.phoneNumber} comprado! Aguardando código SMS…`);
       renderDashboard();

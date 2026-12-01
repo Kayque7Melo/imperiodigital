@@ -775,7 +775,10 @@ async function handleApi(req, res, url) {
     saveUsers(users);
     return json(res, 200, { user: cleanUser(user) });
   }
-  if (user.role !== 'admin' || found.session.adminMode) return json(res, 403, { error: 'Apenas o administrador pode gerenciar contas.' });
+  // Gate admin: bloqueia os endpoints administrativos abaixo. As rotas /api/sms/*
+  // são exceção (acessíveis a qualquer usuário logado); cada uma valida seu próprio
+  // escopo (ex.: /api/sms/balance exige admin, status/confirm/cancel validam o dono).
+  if ((user.role !== 'admin' || found.session.adminMode) && !url.pathname.startsWith('/api/sms/')) return json(res, 403, { error: 'Apenas o administrador pode gerenciar contas.' });
   // ── SMS24 NÚMERO VIRTUAL ── (acessível a todos, movido para antes do gate admin)
   if (url.pathname === '/api/users' && req.method === 'GET') return json(res, 200, { users: users.map(member => ({ ...cleanUser(member), ...(member.role === 'admin' ? {} : { whatsappContact: member.whatsappContact || '', linkValueCents: linkRateFor(member), linkValue250Cents: member.linkValue250Cents ?? null, linkValue2000Cents: member.linkValue2000Cents ?? null, paymentMode: paymentModeFor(member), dailyRateCents: dailyRateFor(member) }) })) });
   if (url.pathname === '/api/users' && req.method === 'POST') {

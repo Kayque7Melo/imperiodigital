@@ -23,7 +23,6 @@ const WHATSAPP_FILE = path.join(DATA_DIR, 'whatsapp.json');
 const SMS_ACTIVATIONS_FILE = path.join(DATA_DIR, 'sms-activations.json');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const DEFAULT_BM_SALE_PRICES = Object.freeze({ 250: 0, 2000: 30000 });
-const DEFAULT_LINK_GOAL = 100;
 const sessions = new Map();
 const loginAttempts = new Map();
 
@@ -120,19 +119,16 @@ function normalizeBmSalePrices(value) {
     2000: Number.isInteger(value?.[2000]) && value[2000] >= 0 ? value[2000] : DEFAULT_BM_SALE_PRICES[2000],
   };
 }
-function normalizeLinkGoal(value) {
-  return Number.isInteger(value) && value > 0 && value <= 100_000 ? value : DEFAULT_LINK_GOAL;
-}
 function loadAppSettings() {
   try {
     const parsed = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
-    return { bmSalePrices: normalizeBmSalePrices(parsed.bmSalePrices), linkGoalCount: normalizeLinkGoal(parsed.linkGoalCount) };
-  } catch { return { bmSalePrices: { ...DEFAULT_BM_SALE_PRICES }, linkGoalCount: DEFAULT_LINK_GOAL }; }
+    return { bmSalePrices: normalizeBmSalePrices(parsed.bmSalePrices) };
+  } catch { return { bmSalePrices: { ...DEFAULT_BM_SALE_PRICES } }; }
 }
 function saveAppSettings() {
   if (databasePool) return;
   const temp = `${SETTINGS_FILE}.tmp`;
-  fs.writeFileSync(temp, JSON.stringify({ bmSalePrices, linkGoalCount }, null, 2), { mode: 0o600 });
+  fs.writeFileSync(temp, JSON.stringify({ bmSalePrices }, null, 2), { mode: 0o600 });
   fs.renameSync(temp, SETTINGS_FILE);
 }
 function saveLinks(links) {
@@ -153,7 +149,6 @@ let whatsappNumbers = loadList(WHATSAPP_FILE);
 let smsActivations = loadList(SMS_ACTIVATIONS_FILE);
 const appSettings = loadAppSettings();
 let bmSalePrices = appSettings.bmSalePrices;
-let linkGoalCount = appSettings.linkGoalCount;
 let fingerprintsUpdated = false;
 for (const link of links) {
   try {
@@ -171,7 +166,7 @@ if (linkFingerprints.size) saveList(LINK_FINGERPRINTS_FILE, [...linkFingerprints
 function initialDatabaseState() {
   if (!users.some(item => item.role === 'admin')) users.unshift({ id: crypto.randomUUID(), name: ADMIN_NAME, username: ADMIN_USERNAME, email: ADMIN_EMAIL, role: 'admin', active: true, avatar: '', ...hashPassword(ADMIN_PASSWORD), createdAt: new Date().toISOString() });
   // This is a fresh app-state store: never import old local records into the new Supabase project.
-  return { users, links, notifications, payouts, records: [], whatsappNumbers: [], bmSalePrices: { ...DEFAULT_BM_SALE_PRICES }, linkGoalCount: DEFAULT_LINK_GOAL, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
+  return { users, links, notifications, payouts, records: [], whatsappNumbers: [], bmSalePrices: { ...DEFAULT_BM_SALE_PRICES }, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
 }
 async function withDatabaseState(req, res, url, runHandler = handleApi) {
   let client = null;
@@ -197,7 +192,6 @@ async function withDatabaseState(req, res, url, runHandler = handleApi) {
     records = Array.isArray(state.records) ? state.records : [];
     whatsappNumbers = Array.isArray(state.whatsappNumbers) ? state.whatsappNumbers : [];
     bmSalePrices = normalizeBmSalePrices(state.bmSalePrices);
-    linkGoalCount = normalizeLinkGoal(state.linkGoalCount);
     linkFingerprints = new Set(Array.isArray(state.linkFingerprints) ? state.linkFingerprints : []);
     linkActivity = Array.isArray(state.linkActivity) ? state.linkActivity : [];
     accessHistory = Array.isArray(state.accessHistory) ? state.accessHistory : [];
@@ -209,7 +203,7 @@ async function withDatabaseState(req, res, url, runHandler = handleApi) {
     res.end = function(...args) {
       responseCompletion = (async () => {
         try {
-          const next = { users, links, notifications, payouts, records, whatsappNumbers, bmSalePrices, linkGoalCount, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
+          const next = { users, links, notifications, payouts, records, whatsappNumbers, bmSalePrices, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
           await client.query('update equipe_digital_private.app_state set state = $1::jsonb, updated_at = now() where id = 1', [JSON.stringify(next)]);
           await client.query('COMMIT');
           client.release(); activeDatabaseClient = null;
@@ -493,8 +487,7 @@ async function handleApi(req, res, url) {
     const personalApprovedCount = user.role === 'admin' ? adminApprovedLinkCount(user) : 0;
     const personalBalanceCents = user.role === 'admin' ? adminPersonalBalance(user) : 0;
     const pendingCount = user.role === 'admin' ? links.filter(link => link.status === 'pending' || (link.status === 'rejected' && link.reanalysisRequestedAt)).length : userLinks.filter(link => link.status === 'pending').length;
-    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-    const monthLinksCount = (user.role === 'admin' ? links : userLinks).filter(link => { const date = new Date(link.createdAt); return Number.isFinite(date.getTime()) && date >= monthStart; }).length;
+    const totalLinksCount = (user.role === 'admin' ? links : userLinks).length;
     const teamPending = teamBalance();
     const totalPaid = teamTotalPaid();
     const grossRevenue = teamGrossRevenue();
@@ -511,7 +504,7 @@ async function handleApi(req, res, url) {
       { label: 'Aprovados', value: String(approvedCount).padStart(2, '0'), detail: 'links aprovados', icon: 'check' },
       { label: 'Pendentes', value: String(pendingCount).padStart(2, '0'), detail: 'aguardando análise', icon: 'clock' },
     ];
-    return json(res, 200, { user: cleanUser(user), stats, members: recent, admin: user.role === 'admin', linkGoalCount, monthLinksCount, ...(user.role === 'admin' ? { balanceCents: teamPending, totalPaidCents: totalPaid, grossRevenueCents: grossRevenue, personalBalanceCents, personalApprovedCount, adminLinkValue250Cents: adminLinkRateFor(user, '250'), adminLinkValue2000Cents: adminLinkRateFor(user, '2000') } : {}), approvedCount, pendingCount, impersonating: found.session.adminMode });
+    return json(res, 200, { user: cleanUser(user), stats, members: recent, admin: user.role === 'admin', totalLinksCount, ...(user.role === 'admin' ? { balanceCents: teamPending, totalPaidCents: totalPaid, grossRevenueCents: grossRevenue, personalBalanceCents, personalApprovedCount, adminLinkValue250Cents: adminLinkRateFor(user, '250'), adminLinkValue2000Cents: adminLinkRateFor(user, '2000') } : {}), approvedCount, pendingCount, impersonating: found.session.adminMode });
   }
   if (url.pathname === '/api/return-admin' && req.method === 'POST') {
     const admin = users.find(item => item.id === found.session.originalUserId && item.role === 'admin' && item.active);
@@ -861,16 +854,6 @@ async function handleApi(req, res, url) {
     for (const [sid, session] of sessions) if (session.userId === removed.id) sessions.delete(sid);
     for (const [sid, session] of sessions) if (session.originalUserId === removed.id) sessions.delete(sid);
     return json(res, 200, { ok: true });
-  }
-  if (url.pathname === '/api/admin/link-goal' && req.method === 'PATCH') {
-    if (user.role !== 'admin' || found.session.adminMode) return json(res, 403, { error: 'Apenas a administração pode alterar a meta.' });
-    if (!csrfOkay(req, found.session)) return json(res, 403, { error: 'Sessão inválida. Atualize a página.' });
-    let body; try { body = await readBody(req); } catch (error) { return json(res, 400, { error: error.message }); }
-    const goal = Number(body.linkGoalCount);
-    if (!Number.isInteger(goal) || goal < 1 || goal > 100_000) return json(res, 400, { error: 'Informe uma meta entre 1 e 100.000 links.' });
-    linkGoalCount = goal;
-    saveAppSettings();
-    return json(res, 200, { linkGoalCount });
   }
   // ── REGISTROS ──────────────────────────────────────────────────────────────
   if (url.pathname === '/api/admin/bm-sale-prices' && req.method === 'PATCH') {

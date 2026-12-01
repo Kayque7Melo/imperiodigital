@@ -56,6 +56,13 @@ async function copyText(text) {
   }
 }
 
+// Copia o número no formato DDD + número, sem o código do país (55).
+// Ex.: 5518920051668 → "18920051668"
+function phoneToCopy(phone) {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  return digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
+}
+
 /* ── Timer helpers ── */
 function remainingMs(a) {
   const created = new Date(a.createdAt).getTime();
@@ -93,7 +100,7 @@ function cardHtml(a) {
         ${isAdmin ? `<span class="act-owner"><i class="ic ri-user-3-line"></i> ${esc(a.userName || a.username || '—')}</span>` : ''}
         <div class="act-phone-row">
           <span class="act-phone">+${esc(a.phoneNumber)}</span>
-          <button class="copy-phone-btn" data-copy-phone="${esc(a.phoneNumber)}" title="Copiar número">
+          <button class="copy-phone-btn" data-copy-phone="${esc(phoneToCopy(a.phoneNumber))}" title="Copiar número">
             <i class="ic ri-file-copy-line"></i> Copiar número
           </button>
         </div>

@@ -469,11 +469,52 @@ body::after {
 /* ══════════════════════════════════════════════════════════════════════
    OVERVIEW / WELCOME / METRICS
 ══════════════════════════════════════════════════════════════════════ */
-.welcome { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 24px }
-.welcome .eyebrow { margin-bottom: 6px }
-.welcome h1 { font: 700 clamp(24px, 2.8vw, 34px)/1.18 var(--display); letter-spacing: -.05em; margin: 0 0 6px; color: var(--text) }
-.welcome p { margin: 0; color: var(--text3); font-size: 12px }
+/* Hero banner */
+.hero-banner {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 22px; padding: 26px 28px;
+  border: 1px solid var(--border-hi); border-radius: var(--r-lg);
+  background:
+    radial-gradient(140% 170% at 0% 0%, rgba(75,158,255,.15), transparent 55%),
+    radial-gradient(120% 170% at 100% 0%, rgba(129,140,248,.13), transparent 55%),
+    var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: metric-rise .6s var(--ease) both;
+}
+.hero-glow {
+  position: absolute; width: 340px; height: 340px; right: -90px; top: -150px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(129,140,248,.30), transparent 65%);
+  filter: blur(8px); pointer-events: none;
+  animation: hero-float 9s ease-in-out infinite;
+}
+@keyframes hero-float { 0%,100% { transform: translate3d(0,0,0) scale(1) } 50% { transform: translate3d(-18px,14px,0) scale(1.08) } }
+.hero-sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgba(255,255,255,.07) 48%, transparent 64%);
+  transform: translateX(-130%); animation: hero-sheen 7s var(--ease) infinite;
+}
+@keyframes hero-sheen { 0% { transform: translateX(-130%) } 55%,100% { transform: translateX(130%) } }
+.hero-copy { position: relative; z-index: 1; min-width: 0 }
+.hero-copy .eyebrow { margin-bottom: 7px }
+.hero-copy h1 { font: 700 clamp(24px, 2.8vw, 34px)/1.18 var(--display); letter-spacing: -.05em; margin: 0 0 6px; color: var(--text) }
+.hero-copy p { margin: 0 0 16px; color: var(--text3); font-size: 12px }
+.hero-spark { display: inline-block; color: var(--blue2); animation: hero-spark 2.6s ease-in-out infinite }
+@keyframes hero-spark { 0%,100% { transform: scale(1) rotate(0); opacity: .85 } 50% { transform: scale(1.25) rotate(18deg); opacity: 1 } }
 .welcome-actions { display: flex; gap: 8px; flex-wrap: wrap }
+.hero-stats { position: relative; z-index: 1; display: flex; gap: 10px; flex-wrap: wrap }
+.hero-stat {
+  display: flex; align-items: center; gap: 10px; padding: 12px 15px; min-width: 132px;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: metric-rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+  transition: transform .22s var(--ease), border-color .22s;
+}
+.hero-stat:hover { transform: translateY(-3px); border-color: var(--border-hi) }
+.hero-stat > i { color: var(--blue2); font-size: 14px }
+.hero-stat-copy { display: flex; flex-direction: column; line-height: 1.1 }
+.hero-stat-copy b { font: 800 18px var(--display); letter-spacing: -.04em; color: var(--text); font-variant-numeric: tabular-nums }
+.hero-stat-copy small { color: var(--text3); font-size: 9px; text-transform: uppercase; letter-spacing: .06em; margin-top: 3px }
 
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px }
 .metrics-admin { grid-template-columns: repeat(4, minmax(0,1fr)) }
@@ -539,7 +580,15 @@ body::after {
    PANELS / CARDS
 ══════════════════════════════════════════════════════════════════════ */
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 28px 0 12px; flex-wrap: wrap }
-.section-title h2 { font: 600 14px var(--display); margin: 0 }
+.section-title h2 { font: 600 14px var(--display); margin: 0; position: relative; padding-left: 13px }
+.section-title h2::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 15px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--blue2), var(--indigo));
+  box-shadow: 0 0 10px rgba(129,140,248,.5);
+  animation: accent-pulse 3s ease-in-out infinite;
+}
+@keyframes accent-pulse { 0%,100% { opacity: .7; transform: translateY(-50%) scaleY(1) } 50% { opacity: 1; transform: translateY(-50%) scaleY(1.18) } }
 .section-title p { margin: 3px 0 0; color: var(--text3); font-size: 10px }
 .section-title a, .text-link { color: var(--blue); font-size: 10px; text-decoration: none; cursor: pointer }
 .section-title a:hover, .text-link:hover { text-decoration: underline }
@@ -553,21 +602,50 @@ body::after {
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   padding: 18px;
   box-shadow: var(--shadow-card);
-  transition: border-color .2s;
+  transition: border-color .2s, transform .24s var(--ease), box-shadow .28s;
+  animation: metric-rise .5s var(--ease) both;
 }
 .panel:hover { border-color: var(--border-hi) }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px }
 .panel-head h3 { font: 600 12px var(--display); margin: 0; color: var(--text) }
 .panel-head span { color: var(--text3); font-size: 10px }
 
-/* Chart */
-.flow-chart { height: 170px; margin-top: 10px; position: relative; overflow: hidden }
-.chart-grid {
-  position: absolute; inset: 12px 0 20px;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 36px, rgba(255,255,255,.04) 37px, transparent 38px);
+/* Activity chart (animated bars) */
+.activity-chart { margin-top: 14px }
+.activity-empty { padding: 30px; text-align: center; color: var(--text3); font-size: 12px }
+.activity-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px }
+.activity-stat {
+  display: flex; align-items: center; gap: 9px; padding: 9px 13px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface2);
 }
-.chart-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
-.chart-labels { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; color: var(--text3); font-size: 9px }
+.activity-stat-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgba(75,158,255,.12); color: var(--blue2) }
+.activity-stat-copy { display: flex; flex-direction: column; line-height: 1.1 }
+.activity-stat-copy b { font: 700 15px var(--display); color: var(--text); font-variant-numeric: tabular-nums }
+.activity-stat-copy small { color: var(--text3); font-size: 9px; text-transform: uppercase; letter-spacing: .06em; margin-top: 2px }
+.activity-bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; height: 190px; padding-top: 22px }
+.activity-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; height: 100% }
+.activity-value {
+  font: 700 10px var(--display); color: var(--text2); font-variant-numeric: tabular-nums;
+  opacity: 0; transform: translateY(6px);
+  animation: activity-value-in .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms + 260ms);
+}
+.activity-track {
+  position: relative; flex: 1; width: 100%; max-width: 46px; display: flex; align-items: flex-end;
+  border-radius: 10px 10px 4px 4px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.05));
+}
+.activity-bar {
+  display: block; width: 100%; height: var(--bar-h, 8%); border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, var(--blue2), rgba(75,158,255,.32));
+  transform-origin: bottom; animation: activity-grow .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms + 120ms);
+  transition: filter .2s;
+}
+.activity-bar.peak { background: linear-gradient(180deg, #a5b4fc, var(--indigo)); box-shadow: 0 0 18px rgba(129,140,248,.45) }
+.activity-col.is-today .activity-bar { background: linear-gradient(180deg, var(--teal), rgba(45,212,191,.32)) }
+.activity-col:hover .activity-bar { filter: brightness(1.15) }
+.activity-day { font-size: 10px; color: var(--text3); text-transform: lowercase }
+@keyframes activity-grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes activity-value-in { to { opacity: 1; transform: translateY(0) } }
 
 /* Modules */
 .module-list { display: grid; gap: 0; margin-top: 8px }
@@ -581,16 +659,6 @@ body::after {
 .module-copy small  { display: block; margin-top: 3px; color: var(--text3); font-size: 9px }
 .module-state { font-size: 9px; color: var(--teal); display: flex; align-items: center; gap: 5px }
 .module-state i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); animation: pulse-dot 2.6s ease-in-out infinite }
-
-.access-banner {
-  display: flex; align-items: center; gap: 12px; margin-top: 14px;
-  padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md);
-  background: linear-gradient(110deg, rgba(75,158,255,.08), rgba(129,140,248,.04));
-}
-.access-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(75,158,255,.12); color: var(--blue) }
-.access-copy { flex: 1 }
-.access-copy strong { font-size: 11px }
-.access-copy p { margin: 3px 0 0; color: var(--text3); font-size: 10px }
 
 /* ══════════════════════════════════════════════════════════════════════
    TABLES / ADMIN
@@ -1076,7 +1144,9 @@ html[data-theme="light"] .podium-card.place-1 { background: linear-gradient(160d
 
   .topbar  { height: 56px; padding: 0 16px }
   .page    { padding: 22px 16px 96px; animation: none }
-  .welcome { align-items: flex-start; flex-direction: column; margin-bottom: 18px }
+  .hero-banner { align-items: flex-start; flex-direction: column; margin-bottom: 18px; padding: 22px 20px }
+  .hero-stats { width: 100% }
+  .hero-stat { flex: 1; min-width: 0 }
   .welcome-actions { width: 100% }
   .welcome-actions button { flex: 1 }
   .metrics { gap: 8px }
@@ -1375,7 +1445,7 @@ html[data-theme="light"] .podium-card.place-1 { background: linear-gradient(160d
 .link-form-selects {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 11px;
 }
 .link-form-submit-btn {
@@ -1631,29 +1701,46 @@ html[data-theme="light"] .record-type-btn.active { background: rgba(75,158,255,.
 html[data-theme="light"] .wa-user-chip { background: rgba(37,211,102,.08); border-color: rgba(37,211,102,.20) }
 html[data-theme="light"] .records-empty { border-color: rgba(0,0,0,.12) }
 
-/* ── CNPJ Banner (overview) ─────────────────────────────────────────── */
-.cnpj-banner {
-  display: grid; grid-template-columns: minmax(210px, 300px) minmax(0, 1fr); align-items: stretch; gap: 22px;
-  margin-top: 16px; padding: 16px;
-  border: 1px solid rgba(75,158,255,.24); border-radius: var(--r-md);
-  background: linear-gradient(120deg, rgba(75,158,255,.10), rgba(75,158,255,.025));
+/* ── Redirect shortcuts (overview) ──────────────────────────────────── */
+.redirect-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; margin-top: 16px;
 }
-.cnpj-banner-preview { min-height: 130px; overflow: hidden; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2) }
-.cnpj-banner-preview img { display: block; width: 100%; height: 100%; max-height: 190px; object-fit: cover; object-position: center 38% }
-.cnpj-banner-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0 }
-.cnpj-banner-copy .eyebrow { color: var(--blue2); margin-bottom: 5px }
-.cnpj-banner-copy strong { display: block; font-size: 16px; font-weight: 750 }
-.cnpj-banner-copy p { margin: 5px 0 14px; font-size: 12px; color: var(--text3) }
-html[data-theme="light"] .cnpj-banner { background: linear-gradient(110deg,rgba(75,158,255,.08),rgba(75,158,255,.02)); border-color: rgba(37,99,235,.20) }
-@media (max-width: 760px) { .cnpj-banner { grid-template-columns: 1fr; gap: 14px } .cnpj-banner-preview img { max-height: 200px } .cnpj-banner-copy .primary-btn { width: 100% } }
-
-/* SMS24 shortcut mirrors the compact CNPJ reference card */
-.sms24-card { margin-top: 12px; color: inherit; text-decoration: none; border-color: rgba(239,68,68,.24); background: linear-gradient(120deg, rgba(239,68,68,.08), rgba(239,68,68,.02)); transition: border-color .2s, transform .2s }
-.sms24-card:hover { border-color: rgba(239,68,68,.42); transform: translateY(-1px) }
-.sms24-card .cnpj-banner-preview img { object-position: center 48% }
-.sms24-card .cnpj-banner-copy p { margin-bottom: 12px }
-.sms24-link-button { display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, #ef4444, #b91c1c); border: 0; color: #fff }
-.sms24-card:hover .sms24-link-button { filter: brightness(1.08) }
+.redirect-card {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; color: inherit; text-decoration: none;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-card);
+  transition: transform .22s var(--ease), border-color .22s, box-shadow .24s;
+  animation: metric-rise .5s var(--ease) both; animation-delay: 80ms;
+}
+.redirect-card::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, var(--blue2), var(--indigo));
+  opacity: .55; transition: opacity .22s;
+}
+.redirect-card:hover { transform: translateY(-3px); border-color: var(--border-hi); box-shadow: 0 14px 34px rgba(0,0,0,.45) }
+.redirect-card:hover::after { opacity: 1 }
+.redirect-thumb { flex: none; width: 58px; height: 58px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface2) }
+.redirect-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 42% }
+.redirect-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.redirect-eyebrow { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--blue2) }
+.redirect-eyebrow > i { font-size: 11px }
+.redirect-copy strong { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.01em }
+.redirect-copy p { margin: 1px 0 0; font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.redirect-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  height: 32px; padding: 0 13px; border-radius: 9px;
+  font-size: 11px; font-weight: 600; color: var(--text);
+  border: 1px solid var(--border-hi); background: var(--surface2);
+  transition: background .2s, border-color .2s, color .2s, transform .2s;
+}
+.redirect-card:hover .redirect-btn { background: rgba(75,158,255,.16); border-color: rgba(75,158,255,.4); color: #dce9ff }
+@media (max-width: 760px) {
+  .redirect-grid { grid-template-columns: 1fr }
+  .redirect-copy p { white-space: normal }
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    NÚMERO VIRTUAL — SMS24 / FACEBOOK
@@ -1755,10 +1842,7 @@ html[data-theme="light"] .sms-card { background: #fff }
 html[data-theme="light"] .sms-code-bubble { background: rgba(45,212,191,.06); border-color: rgba(45,212,191,.18) }
 html[data-theme="light"] .sms-balance-badge { background: rgba(24,119,242,.07) }
 
-/* Dois banners lado a lado no overview */
-.cnpj-banner + .cnpj-banner {
-  margin-top: 10px;
-}
+/* Número Virtual banner */
 .sms-num-banner {
   border-color: rgba(24,119,242,.25);
   background: linear-gradient(110deg, rgba(24,119,242,.10), rgba(24,119,242,.04));

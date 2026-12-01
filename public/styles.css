@@ -1620,3 +1620,138 @@ html[data-theme="light"] .cnpj-banner { background: linear-gradient(110deg,rgba(
 .sms24-card .cnpj-banner-copy p { margin-bottom: 12px }
 .sms24-link-button { display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, #ef4444, #b91c1c); border: 0; color: #fff }
 .sms24-card:hover .sms24-link-button { filter: brightness(1.08) }
+
+/* ══════════════════════════════════════════════════════════════════════
+   NÚMERO VIRTUAL — SMS24 / FACEBOOK
+══════════════════════════════════════════════════════════════════════ */
+.sms-page { display: grid; gap: 20px }
+
+/* Saldo badge (admin) */
+.sms-balance-badge {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+  padding: 10px 16px; border-radius: var(--r-sm);
+  background: rgba(24,119,242,.12); border: 1px solid rgba(24,119,242,.22);
+}
+.sms-balance-label { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em }
+.sms-balance-value { font: 700 18px var(--display); color: #60a5fa }
+
+/* Buy panel */
+.sms-buy-panel { padding: 22px }
+.sms-buy-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px }
+.sms-buy-header > span { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: rgba(24,119,242,.12); overflow: hidden }
+.sms-buy-header strong { display: block; font: 700 14px var(--display) }
+.sms-buy-header p { margin: 4px 0 0; font-size: 12px; color: var(--text3) }
+.sms-buy-form { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap }
+.sms-ddd-wrap { display: flex; flex-direction: column; gap: 4px }
+.sms-ddd-field { margin: 0!important }
+.sms-ddd-field input { width: 100px; height: 44px }
+.sms-ddd-hint { font-size: 10px; color: var(--text3) }
+.sms-buy-btn {
+  display: inline-flex; align-items: center; gap: 10px; height: 44px;
+  padding: 0 22px; background: linear-gradient(135deg,#1877F2,#1565e0);
+  box-shadow: 0 6px 20px rgba(24,119,242,.4), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.sms-buy-btn:hover { box-shadow: 0 10px 28px rgba(24,119,242,.55) }
+
+/* Activation cards */
+.sms-list { display: grid; gap: 10px }
+.sms-list-history { opacity: .8 }
+.sms-card {
+  display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+  transition: transform .2s var(--ease), border-color .2s;
+}
+.sms-card:hover { transform: translateY(-2px) }
+.sms-card-header {
+  display: flex; align-items: center; gap: 12px; padding: 15px 16px;
+}
+.sms-service-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(24,119,242,.10); overflow: hidden }
+.sms-card-info { flex: 1; min-width: 0 }
+.sms-service-name { display: block; font: 700 13px var(--display) }
+.sms-phone-number { display: block; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px }
+.sms-owner-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text3); margin-top: 3px }
+.sms-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px }
+.sms-time { font-size: 10px; color: var(--text3) }
+
+/* Status pills */
+.sms-status-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid;
+}
+.sms-waiting  .sms-status-pill, .sms-status-pill.sms-waiting  { color: #f9c74f; background: rgba(249,199,79,.12); border-color: rgba(249,199,79,.22) }
+.sms-received .sms-status-pill, .sms-status-pill.sms-received { color: #2dd4bf; background: rgba(45,212,191,.12); border-color: rgba(45,212,191,.22) }
+.sms-confirmed .sms-status-pill, .sms-status-pill.sms-confirmed { color: #86efac; background: rgba(134,239,172,.10); border-color: rgba(134,239,172,.20) }
+.sms-cancelled .sms-status-pill, .sms-status-pill.sms-cancelled { color: var(--text3); background: var(--surface2); border-color: var(--border) }
+
+/* Card border by status */
+.sms-card.sms-received { border-color: rgba(45,212,191,.30) }
+.sms-card.sms-confirmed { opacity: .7 }
+.sms-card.sms-cancelled { opacity: .55 }
+
+/* Code bubble */
+.sms-code-bubble {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 0 16px 2px; padding: 12px 16px;
+  background: rgba(45,212,191,.08); border: 1px solid rgba(45,212,191,.22);
+  border-radius: var(--r-sm);
+}
+.sms-code-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em }
+.sms-code-value { font: 800 28px var(--display); letter-spacing: .18em; color: #2dd4bf; font-variant-numeric: tabular-nums }
+.sms-copy-code { height: 32px; padding: 0 12px; font-size: 11px }
+
+/* Card actions */
+.sms-card-actions {
+  display: flex; align-items: center; gap: 9px; padding: 10px 16px 14px;
+  flex-wrap: wrap;
+}
+.sms-wait-hint { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #f9c74f; flex: 1 }
+
+/* Nav divider */
+.nav-divider { height: 1px; background: var(--border); margin: 6px 8px }
+
+/* Responsive */
+@media (max-width: 760px) {
+  .sms-buy-form { flex-direction: column; align-items: stretch }
+  .sms-ddd-field input { width: 100% }
+  .sms-buy-btn { width: 100%; justify-content: center }
+  .sms-balance-badge { align-items: flex-start }
+  .sms-code-value { font-size: 22px }
+  .nav-divider { display: none }
+}
+html[data-theme="light"] .sms-card { background: #fff }
+html[data-theme="light"] .sms-code-bubble { background: rgba(45,212,191,.06); border-color: rgba(45,212,191,.18) }
+html[data-theme="light"] .sms-balance-badge { background: rgba(24,119,242,.07) }
+
+/* Dois banners lado a lado no overview */
+.cnpj-banner + .cnpj-banner {
+  margin-top: 10px;
+}
+.sms-num-banner {
+  border-color: rgba(24,119,242,.25);
+  background: linear-gradient(110deg, rgba(24,119,242,.10), rgba(24,119,242,.04));
+}
+html[data-theme="light"] .sms-num-banner {
+  background: linear-gradient(110deg, rgba(24,119,242,.07), rgba(24,119,242,.02));
+  border-color: rgba(24,119,242,.20);
+}
+
+/* ── Botão Número Virtual na sidebar ───────────────────────────────── */
+.num-virtual-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 3px 12px; padding: 10px 12px;
+  border: 1px solid rgba(24,119,242,.30); border-radius: var(--r-sm);
+  background: linear-gradient(110deg, rgba(24,119,242,.14), rgba(24,119,242,.06));
+  color: #60a5fa; font-size: 11px; font-weight: 700;
+  text-decoration: none; cursor: pointer;
+  transition: background .18s, border-color .2s, transform .18s var(--ease), box-shadow .2s;
+}
+.num-virtual-btn:hover {
+  background: linear-gradient(110deg, rgba(24,119,242,.22), rgba(24,119,242,.10));
+  border-color: rgba(24,119,242,.50);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(24,119,242,.22);
+}
+html[data-theme="light"] .num-virtual-btn {
+  background: rgba(24,119,242,.08);
+  border-color: rgba(24,119,242,.22);
+  color: #1565e0;
+}

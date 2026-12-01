@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#04080d">
+  <title>Número Virtual · Império Digital</title>
+  <link rel="icon" type="image/png" href="/imperio-mark.png?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.1/fonts/remixicon.css" rel="stylesheet">
+  <style>
+/* ── Design tokens ── */
+:root{
+  --bg:#04080d;
+  --s1:rgba(255,255,255,.042);
+  --s2:rgba(255,255,255,.026);
+  --bd:rgba(255,255,255,.08);
+  --bd2:rgba(255,255,255,.16);
+  --blue:#1877F2;
+  --blue2:#4b9eff;
+  --teal:#2dd4bf;
+  --red:#f87171;
+  --gold:#f9c74f;
+  --green:#22c55e;
+  --text:#e8f1f8;
+  --t2:#8ca3b8;
+  --t3:#4d6273;
+  --font:'DM Sans',system-ui,sans-serif;
+  --dp:'Manrope',system-ui,sans-serif;
+  --r:14px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --shadow:0 4px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% -10%,rgba(24,119,242,.16),transparent 55%),
+    radial-gradient(ellipse 60% 50% at 90% 110%,rgba(129,140,248,.12),transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 50%,rgba(45,212,191,.06),transparent 60%)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+::selection{background:rgba(24,119,242,.35);color:#fff}
+.ic{display:inline-flex;align-items:center;justify-content:center;line-height:1;vertical-align:middle;font-style:normal;flex:none}
+
+/* ── Topbar ── */
+.topbar{height:60px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);background:rgba(4,8,13,.82);backdrop-filter:blur(20px);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35);flex:none}
+.brand-mark img{width:30px;height:30px;object-fit:contain}
+.brand-name{font:700 13px var(--dp);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.brand-sub{display:block;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--t3);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-user{font-size:11px;color:var(--t2);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-btn{height:30px;padding:0 11px;border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t2);background:var(--s1);backdrop-filter:blur(8px);display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:background .18s,border-color .18s,color .18s}
+.hdr-btn:hover{background:var(--s2);border-color:var(--bd2)}
+.hdr-btn.logout:hover{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.25);color:#fca5a5}
+
+/* ── Gate ── */
+#gate{min-height:calc(100vh - 60px);display:grid;place-items:center;padding:24px}
+#gate[hidden]{display:none}
+.gate-card{width:min(100%,420px);background:var(--s1);backdrop-filter:blur(20px);border:1px solid var(--bd2);border-radius:20px;padding:36px 32px;box-shadow:0 32px 80px rgba(0,0,0,.55);text-align:center}
+.gate-spin-wrap{padding:20px 0 12px;display:grid;place-items:center}
+.gate-spin{width:36px;height:36px;border:3px solid rgba(24,119,242,.18);border-top-color:var(--blue);border-radius:50%;animation:spin .75s linear infinite}
+.gate-checking{color:var(--t3);font-size:13px;margin:0 0 6px}
+.gate-lock{width:52px;height:52px;border-radius:16px;background:rgba(24,119,242,.14);border:1px solid rgba(24,119,242,.22);display:grid;place-items:center;margin:0 auto 16px}
+.gate-lock svg{width:24px;height:24px;stroke:var(--blue2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gate-eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blue2);margin-bottom:6px}
+.gate-card h1{font:700 24px/1.2 var(--dp);letter-spacing:-.04em;margin:0 0 10px}
+.gate-card p{color:var(--t2);font-size:13px;line-height:1.65;margin:0 0 20px}
+.gate-cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;height:48px;border-radius:12px;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--blue),#1565e0);box-shadow:0 6px 22px rgba(24,119,242,.4);transition:transform .18s,box-shadow .2s;border:none;cursor:pointer}
+.gate-cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(24,119,242,.55)}
+.gate-error{color:#fca5a5;font-size:12px;min-height:18px;margin-top:8px}
+.gate-note{border-top:1px solid var(--bd);padding-top:14px;font-size:11px;color:var(--t3);margin-top:16px}
+
+/* ── App shell ── */
+#appShell[hidden]{display:none}
+.wrap{max-width:860px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 64px}
+
+/* ── Hero ── */
+.hero{position:relative;overflow:hidden;border:1px solid var(--bd);border-radius:20px;margin-bottom:24px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.hero img{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;object-position:center top}
+
+/* ── Balance ── */
+.balance-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(24,119,242,.10);border:1px solid rgba(24,119,242,.22);border-radius:999px;font-size:12px;font-weight:600;color:#60a5fa;margin-bottom:18px}
+.balance-badge strong{font-size:15px}
+
+/* ── Buy panel ── */
+.buy-panel{background:var(--s1);backdrop-filter:blur(16px);border:1px solid var(--bd);border-radius:var(--r);padding:24px;margin-bottom:24px;box-shadow:var(--shadow)}
+.buy-panel-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.fb-wrap{flex:none;width:50px;height:50px;border-radius:14px;background:rgba(24,119,242,.12);display:grid;place-items:center;overflow:hidden}
+.buy-panel-head strong{display:block;font:700 15px var(--dp)}
+.buy-panel-head p{margin:4px 0 0;font-size:12px;color:var(--t2);line-height:1.5}
+.buy-form{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.ddd-wrap{display:flex;flex-direction:column;gap:5px}
+.ddd-wrap label{font-size:11px;font-weight:600;color:var(--t2)}
+.ddd-input{height:46px;width:100px;border:1px solid var(--bd);border-radius:10px;background:rgba(255,255,255,.05);color:var(--text);padding:0 14px;outline:none;font-size:15px;text-align:center;letter-spacing:.08em;transition:border-color .2s,box-shadow .2s}
+.ddd-input:focus{border-color:rgba(24,119,242,.6);box-shadow:0 0 0 3px rgba(24,119,242,.14);background:rgba(24,119,242,.06)}
+.ddd-input::placeholder{color:var(--t3);font-size:13px;letter-spacing:0}
+.ddd-hint{font-size:10px;color:var(--t3)}
+.buy-btn{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 24px;border-radius:11px;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--blue),#1565e0);box-shadow:0 6px 20px rgba(24,119,242,.38);transition:transform .18s var(--ease),box-shadow .2s,opacity .18s;border:none;cursor:pointer;position:relative;overflow:hidden}
+.buy-btn::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-18deg);transition:left .7s var(--ease)}
+.buy-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(24,119,242,.52)}
+.buy-btn:hover::after{left:160%}
+.buy-btn:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}
+.buy-err{margin-top:12px;padding:11px 14px;border-radius:10px;color:#fca5a5;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.18);font-size:12px;display:none}
+.buy-err.show{display:block;animation:fadeUp .28s var(--ease)}
+
+/* ── Section header ── */
+.sec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:28px 0 14px;flex-wrap:wrap}
+.sec-head h2{font:700 15px var(--dp);margin:0}
+.sec-head p{font-size:11px;color:var(--t3);margin:3px 0 0}
+.refresh-btn{height:32px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--s1);font-size:11px;color:var(--t2);display:inline-flex;align-items:center;gap:6px;transition:background .18s,transform .18s var(--ease)}
+.refresh-btn:hover{background:var(--s2);transform:rotate(45deg) scale(1.1)}
+
+/* ── Cards ── */
+.cards-list{display:grid;gap:12px}
+.empty-box{padding:28px;text-align:center;color:var(--t3);border:1px dashed var(--bd);border-radius:var(--r)}
+.empty-box strong{display:block;font:600 13px var(--dp);color:var(--t2);margin-bottom:5px}
+
+.act-card{background:var(--s1);backdrop-filter:blur(14px);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);transition:border-color .22s,transform .2s var(--ease)}
+.act-card:hover{transform:translateY(-2px);border-color:var(--bd2)}
+.act-card.sms-received{border-color:rgba(45,212,191,.35);box-shadow:0 8px 28px rgba(45,212,191,.12)}
+.act-card.sms-confirmed,.act-card.sms-cancelled{opacity:.6}
+
+/* Card header */
+.act-header{display:grid;grid-template-columns:auto 1fr auto;gap:0 14px;align-items:center;padding:16px 18px 14px}
+.act-fb{width:44px;height:44px;border-radius:13px;background:rgba(24,119,242,.12);display:grid;place-items:center;overflow:hidden;flex:none}
+.act-info{min-width:0}
+.act-service{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+
+/* Phone number row */
+.act-phone-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.act-phone{font:700 18px var(--dp);letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--text)}
+.copy-phone-btn{height:26px;padding:0 9px;border:1px solid var(--bd);border-radius:7px;background:var(--s2);font-size:10px;font-weight:600;color:var(--t2);display:inline-flex;align-items:center;gap:5px;transition:background .18s,border-color .18s,color .18s}
+.copy-phone-btn:hover{background:rgba(75,158,255,.12);border-color:rgba(75,158,255,.25);color:var(--blue2)}
+.copy-phone-btn.copied{background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.25);color:var(--teal)}
+
+.act-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;border:1px solid;white-space:nowrap}
+.status-pill::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.sms-waiting {color:var(--gold); background:rgba(249,199,79,.12); border-color:rgba(249,199,79,.22)}
+.sms-received{color:var(--teal); background:rgba(45,212,191,.12); border-color:rgba(45,212,191,.22)}
+.sms-confirmed{color:#86efac; background:rgba(134,239,172,.10); border-color:rgba(134,239,172,.20)}
+.sms-cancelled{color:var(--t3); background:var(--s2); border-color:var(--bd)}
+
+/* Timer */
+.act-timer{font-size:11px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.act-timer.urgent{color:var(--red);animation:pulse-txt .8s ease-in-out infinite}
+.act-timer.expired{color:var(--t3)}
+
+/* Timer bar */
+.timer-bar-wrap{padding:0 18px 12px}
+.timer-bar-track{height:4px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.timer-bar-fill{height:100%;border-radius:4px;transition:width .9s linear,background .4s;background:linear-gradient(90deg,var(--teal),var(--blue2))}
+.timer-bar-fill.urgent{background:linear-gradient(90deg,var(--red),#f97316)}
+
+/* Code bubble */
+.code-bubble{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 18px 14px;padding:14px 18px;background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.25);border-radius:12px;animation:fadeUp .35s var(--ease) both}
+.code-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:4px}
+.code-value{font:800 32px/1 var(--dp);letter-spacing:.22em;color:var(--teal);font-variant-numeric:tabular-nums}
+.copy-code-btn{height:36px;padding:0 14px;border:1px solid rgba(45,212,191,.30);border-radius:9px;background:rgba(45,212,191,.12);font-size:12px;font-weight:700;color:var(--teal);display:inline-flex;align-items:center;gap:7px;transition:background .18s,transform .18s var(--ease)}
+.copy-code-btn:hover{background:rgba(45,212,191,.22);transform:translateY(-1px)}
+.copy-code-btn.copied{background:rgba(45,212,191,.22);color:#86efac}
+
+/* Actions */
+.act-actions{display:flex;align-items:center;gap:9px;padding:0 18px 16px;flex-wrap:wrap}
+.wait-hint{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gold);flex:1;animation:blink 1.6s ease-in-out infinite}
+.confirm-btn{height:36px;padding:0 16px;border-radius:9px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--green),#16a34a);border:none;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(34,197,94,.35);transition:transform .16s var(--ease),box-shadow .18s}
+.confirm-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(34,197,94,.5)}
+.cancel-btn{height:36px;padding:0 13px;border-radius:9px;font-size:11px;font-weight:700;color:#fca5a5;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.18);display:inline-flex;align-items:center;gap:6px;transition:background .18s,transform .18s var(--ease)}
+.cancel-btn:hover{background:rgba(248,113,113,.18);transform:translateY(-1px)}
+
+/* Toast */
+.toast-wrap{position:fixed;z-index:60;bottom:28px;left:50%;transform:translate(-50%,16px) scale(.96);opacity:0;pointer-events:none;background:rgba(16,26,36,.92);border:1px solid var(--bd2);color:var(--text);padding:12px 20px;border-radius:14px;font-size:12px;font-weight:500;backdrop-filter:blur(20px);box-shadow:0 18px 50px rgba(0,0,0,.55);transition:.3s var(--ease);display:flex;align-items:center;gap:9px;white-space:nowrap}
+.toast-wrap.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);flex:none}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse-txt{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+
+@media(max-width:600px){
+  .buy-form{flex-direction:column;align-items:stretch}
+  .ddd-input{width:100%}
+  .buy-btn{width:100%;justify-content:center}
+  .code-value{font-size:26px;letter-spacing:.14em}
+  .hero img{max-height:170px}
+  .act-header{grid-template-columns:auto 1fr}
+  .act-right{grid-column:1/-1;flex-direction:row;justify-content:flex-start;margin-top:6px}
+  .topbar-user{display:none}
+}
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="/" class="brand">
+    <div class="brand-mark"><img src="/imperio-mark.png" alt="Império Digital"></div>
+    <div>
+      <div class="brand-name">Império Digital</div>
+      <span class="brand-sub">número virtual</span>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <span class="topbar-user" id="topbarUser"></span>
+    <a href="/" class="hdr-btn" id="backBtn"><i class="ic ri-arrow-left-line"></i> Painel</a>
+    <button class="hdr-btn logout" id="logoutBtn"><i class="ic ri-logout-box-r-line"></i> Sair</button>
+  </div>
+</header>
+
+<!-- ── GATE ── -->
+<section id="gate">
+  <div class="gate-card">
+    <div id="gateChecking">
+      <div class="gate-spin-wrap"><div class="gate-spin"></div></div>
+      <p class="gate-checking">Verificando seu acesso…</p>
+    </div>
+    <div id="gateBlocked" hidden>
+      <div class="gate-lock"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg></div>
+      <div class="gate-eyebrow">Acesso restrito</div>
+      <h1>Entre pela Império Digital</h1>
+      <p>Esta ferramenta é exclusiva para membros da equipe.<br>Acesse o painel e clique em <strong style="color:#60a5fa">Nº Virtual</strong> na barra lateral.</p>
+      <a class="gate-cta" href="/"><i class="ic ri-arrow-right-line"></i> Ir para a Império Digital</a>
+      <p id="gateError" class="gate-error" role="alert"></p>
+      <p class="gate-note">O acesso usa um token seguro. Nenhuma senha é exibida ou compartilhada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── APP ── -->
+<div id="appShell" hidden>
+  <div class="wrap">
+
+    <div class="hero">
+      <img src="/smslogo.png" alt="Compras de Números Virtuais — Império Digital">
+    </div>
+
+    <div id="balanceWrap" hidden>
+      <span class="balance-badge">
+        <i class="ic ri-wallet-3-line"></i>
+        Saldo SMS24: <strong id="balanceVal">R$ 0,00</strong>
+      </span>
+    </div>
+
+    <!-- Buy panel -->
+    <div class="buy-panel">
+      <div class="buy-panel-head">
+        <div class="fb-wrap">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#1877F2"/><path fill="#fff" d="M21.5 20.5l.6-4H18V13c0-1.1.5-2.1 2.2-2.1H22V7.4s-1.6-.3-3.1-.3c-3.2 0-5.3 1.9-5.3 5.4V16.5h-3.5v4H13.6V31.8A16.1 16.1 0 0 0 16 32a16.1 16.1 0 0 0 2.4-.2V20.5h3.1z"/></svg>
+        </div>
+        <div>
+          <strong>Comprar número — Facebook</strong>
+          <p>Escolha o DDD desejado (opcional). O número chega em segundos e fica ativo por <strong style="color:var(--gold)">20 minutos</strong>.</p>
+        </div>
+      </div>
+      <form id="buyForm" class="buy-form" novalidate>
+        <div class="ddd-wrap">
+          <label for="dddInput">DDD (opcional)</label>
+          <input id="dddInput" class="ddd-input" type="text" placeholder="ex: 11" maxlength="2" inputmode="numeric" pattern="\d{0,2}" autocomplete="off">
+          <span class="ddd-hint">Deixe em branco para qualquer região</span>
+        </div>
+        <button class="buy-btn" type="submit" id="buyBtn">
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#1877F2"/><path fill="#fff" d="M21.5 20.5l.6-4H18V13c0-1.1.5-2.1 2.2-2.1H22V7.4s-1.6-.3-3.1-.3c-3.2 0-5.3 1.9-5.3 5.4V16.5h-3.5v4H13.6V31.8A16.1 16.1 0 0 0 16 32a16.1 16.1 0 0 0 2.4-.2V20.5h3.1z"/></svg>
+          Comprar número
+        </button>
+      </form>
+      <div class="buy-err" id="buyErr"></div>
+    </div>
+
+    <!-- Active list -->
+    <div class="sec-head">
+      <div>
+        <h2>Em andamento</h2>
+        <p id="activeCount">0 ativações</p>
+      </div>
+      <button class="refresh-btn" id="refreshBtn"><i class="ic ri-refresh-line"></i> Atualizar</button>
+    </div>
+    <div class="cards-list" id="activeList">
+      <div class="empty-box"><strong>Nenhuma ativação em andamento</strong><p>Compre um número acima para começar.</p></div>
+    </div>
+
+    <!-- History -->
+    <div id="histSection" hidden>
+      <div class="sec-head"><div><h2>Histórico</h2><p id="histCount"></p></div></div>
+      <div class="cards-list" id="histList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toastEl" class="toast-wrap"><span class="toast-dot"></span><span id="toastMsg"></span></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+let csrfToken   = null;
+let currentUser = null;
+let activations = [];
+let pollTimer   = null;
+let tickTimer   = null; // 1-second interval for countdown
+
+const ACTIVE_DURATION_MS = 20 * 60 * 1000; // 20 min
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let toastTimer;
+function toast(msg) {
+  document.querySelector('#toastMsg').textContent = msg;
+  document.querySelector('#toastEl').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => document.querySelector('#toastEl').classList.remove('show'), 2800);
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = {
+    ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+    ...opts.headers
+  };
+  const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts, headers });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Erro ${r.status}`);
+  return data;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    return true;
+  }
+}
+
+/* ── Timer helpers ── */
+function remainingMs(a) {
+  const created = new Date(a.createdAt).getTime();
+  const elapsed = Date.now() - created;
+  return Math.max(0, ACTIVE_DURATION_MS - elapsed);
+}
+function formatTime(ms) {
+  if (ms <= 0) return 'Expirado';
+  const totalSec = Math.ceil(ms / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════════════ */
+const FB_SVG = `<svg width="24" height="24" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#1877F2"/><path fill="#fff" d="M21.5 20.5l.6-4H18V13c0-1.1.5-2.1 2.2-2.1H22V7.4s-1.6-.3-3.1-.3c-3.2 0-5.3 1.9-5.3 5.4V16.5h-3.5v4H13.6V31.8A16.1 16.1 0 0 0 16 32a16.1 16.1 0 0 0 2.4-.2V20.5h3.1z"/></svg>`;
+const STATUS_LABEL = { waiting:'Aguardando SMS', received:'Código recebido', confirmed:'Confirmado', cancelled:'Cancelado' };
+
+function cardHtml(a) {
+  const done    = a.status === 'confirmed' || a.status === 'cancelled';
+  const rem     = done ? 0 : remainingMs(a);
+  const pct     = Math.max(0, (rem / ACTIVE_DURATION_MS) * 100);
+  const urgent  = rem > 0 && rem < 3 * 60 * 1000;
+  const expired = rem === 0 && !done;
+  const timeStr = done ? '' : formatTime(rem);
+
+  return `
+  <div class="act-card ${esc(a.status)}" data-id="${esc(a.activationId)}" data-created="${esc(a.createdAt)}">
+    <div class="act-header">
+      <div class="act-fb">${FB_SVG}</div>
+      <div class="act-info">
+        <div class="act-service">Facebook · ${a.ddd ? 'DDD '+esc(a.ddd) : 'Qualquer DDD'}</div>
+        <div class="act-phone-row">
+          <span class="act-phone">+${esc(a.phoneNumber)}</span>
+          <button class="copy-phone-btn" data-copy-phone="${esc(a.phoneNumber)}" title="Copiar número">
+            <i class="ic ri-file-copy-line"></i> Copiar número
+          </button>
+        </div>
+      </div>
+      <div class="act-right">
+        <span class="status-pill ${esc(a.status)}">${esc(STATUS_LABEL[a.status] || a.status)}</span>
+        ${!done && timeStr ? `<span class="act-timer ${urgent?'urgent':expired?'expired':''}" data-timer="${esc(a.activationId)}">${timeStr}</span>` : ''}
+      </div>
+    </div>
+
+    ${/* Timer bar */''}
+    ${!done ? `
+    <div class="timer-bar-wrap">
+      <div class="timer-bar-track">
+        <div class="timer-bar-fill ${urgent?'urgent':''}" data-bar="${esc(a.activationId)}" style="width:${pct.toFixed(1)}%"></div>
+      </div>
+    </div>` : ''}
+
+    ${/* Code bubble */''}
+    ${a.smsCode ? `
+    <div class="code-bubble">
+      <div>
+        <span class="code-label">Código SMS recebido</span>
+        <span class="code-value">${esc(a.smsCode)}</span>
+      </div>
+      <button class="copy-code-btn" data-copy-code="${esc(a.smsCode)}" data-id="${esc(a.activationId)}">
+        <i class="ic ri-file-copy-line"></i> Copiar código
+      </button>
+    </div>` : ''}
+
+    ${/* Actions */''}
+    ${!done ? `
+    <div class="act-actions">
+      ${a.status === 'waiting' ? `<span class="wait-hint"><i class="ic ri-time-line"></i> Aguardando código SMS…</span>` : ''}
+      ${a.status === 'received' ? `<button class="confirm-btn" data-confirm="${esc(a.activationId)}"><i class="ic ri-check-line"></i> Confirmar e encerrar</button>` : ''}
+      <button class="cancel-btn" data-cancel="${esc(a.activationId)}"><i class="ic ri-close-line"></i> Cancelar</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderAll() {
+  const active  = activations.filter(a => a.status === 'waiting' || a.status === 'received');
+  const history = activations.filter(a => a.status === 'confirmed' || a.status === 'cancelled');
+
+  document.querySelector('#activeCount').textContent = `${active.length} ativação(ões) ativa(s)`;
+  document.querySelector('#activeList').innerHTML = active.length
+    ? active.map(cardHtml).join('')
+    : `<div class="empty-box"><strong>Nenhuma ativação em andamento</strong><p>Compre um número acima para começar.</p></div>`;
+
+  const histSec = document.querySelector('#histSection');
+  if (history.length) {
+    histSec.hidden = false;
+    document.querySelector('#histCount').textContent = `${history.length} concluída(s)`;
+    document.querySelector('#histList').innerHTML = history.map(cardHtml).join('');
+  } else {
+    histSec.hidden = true;
+  }
+
+  // Manage polling
+  if (active.length) {
+    if (!pollTimer) pollTimer = setInterval(pollAll, 15000);
+    if (!tickTimer) tickTimer = setInterval(tickTimers, 1000);
+  } else {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
+}
+
+/* ── Tick timers (1-second countdown) ── */
+function tickTimers() {
+  const active = activations.filter(a => a.status === 'waiting' || a.status === 'received');
+  for (const a of active) {
+    const rem    = remainingMs(a);
+    const pct    = Math.max(0, (rem / ACTIVE_DURATION_MS) * 100);
+    const urgent = rem > 0 && rem < 3 * 60 * 1000;
+    const timeStr = formatTime(rem);
+
+    const timerEl = document.querySelector(`[data-timer="${CSS.escape(a.activationId)}"]`);
+    const barEl   = document.querySelector(`[data-bar="${CSS.escape(a.activationId)}"]`);
+
+    if (timerEl) {
+      timerEl.textContent = timeStr;
+      timerEl.className   = `act-timer ${urgent ? 'urgent' : rem === 0 ? 'expired' : ''}`;
+    }
+    if (barEl) {
+      barEl.style.width = pct.toFixed(1) + '%';
+      barEl.className   = `timer-bar-fill ${urgent ? 'urgent' : ''}`;
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   POLL
+═══════════════════════════════════════════════════════ */
+async function pollAll() {
+  const active = activations.filter(a => a.status === 'waiting' || a.status === 'received');
+  let changed = false;
+  for (const a of active) {
+    try {
+      const r   = await apiFetch(`/api/sms/status/${encodeURIComponent(a.activationId)}`);
+      const upd = r.activation;
+      if (upd.status !== a.status || upd.smsCode !== a.smsCode) {
+        const idx = activations.findIndex(x => x.activationId === a.activationId);
+        if (idx >= 0) activations[idx] = upd;
+        changed = true;
+        if (upd.status === 'received' && a.status !== 'received') {
+          toast(`Código recebido: ${upd.smsCode} (+${upd.phoneNumber})`);
+        }
+      }
+    } catch {}
+  }
+  if (changed) renderAll();
+}
+
+/* ═══════════════════════════════════════════════════════
+   ENTER APP
+═══════════════════════════════════════════════════════ */
+async function enterApp(user, csrf) {
+  currentUser = user;
+  csrfToken   = csrf;
+  document.querySelector('#gate').hidden      = true;
+  document.querySelector('#appShell').hidden  = false;
+  document.querySelector('#topbarUser').textContent = user.name || user.username || '';
+
+  try {
+    const r = await apiFetch('/api/sms/history');
+    activations = r.activations || [];
+  } catch { activations = []; }
+
+  if (user.role === 'admin') {
+    try {
+      const b = await apiFetch('/api/sms/balance');
+      document.querySelector('#balanceVal').textContent = b.balanceFormatted || 'R$ 0,00';
+      document.querySelector('#balanceWrap').hidden = false;
+    } catch {}
+  }
+
+  renderAll();
+}
+
+/* ═══════════════════════════════════════════════════════
+   BOOTSTRAP
+═══════════════════════════════════════════════════════ */
+async function bootstrap() {
+  // Try existing cookie session
+  try {
+    const sess = await apiFetch('/api/session');
+    if (sess.user) {
+      await enterApp(sess.user, sess.csrf);
+      return;
+    }
+  } catch {}
+
+  // No session → show blocked
+  document.querySelector('#gateChecking').hidden = true;
+  document.querySelector('#gateBlocked').hidden  = false;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EVENTS
+═══════════════════════════════════════════════════════ */
+// Buy form
+document.querySelector('#buyForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn   = document.querySelector('#buyBtn');
+  const errEl = document.querySelector('#buyErr');
+  const ddd   = document.querySelector('#dddInput').value.replace(/\D/g, '');
+  btn.disabled = true;
+  errEl.classList.remove('show');
+  try {
+    const r = await apiFetch('/api/sms/buy', { method: 'POST', body: JSON.stringify({ ddd }) });
+    activations.unshift(r.activation);
+    toast(`+${r.activation.phoneNumber} comprado! Aguardando código (20 min)…`);
+    document.querySelector('#dddInput').value = '';
+    renderAll();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Refresh button
+document.querySelector('#refreshBtn').addEventListener('click', async () => {
+  await pollAll();
+  toast('Status atualizado.');
+});
+
+// Delegation: all card actions
+document.addEventListener('click', async e => {
+  // Copy phone
+  const cpPhone = e.target.closest('[data-copy-phone]');
+  if (cpPhone) {
+    await copyText(cpPhone.dataset.copyPhone);
+    cpPhone.classList.add('copied');
+    cpPhone.innerHTML = `<i class="ic ri-check-line"></i> Copiado!`;
+    setTimeout(() => {
+      cpPhone.classList.remove('copied');
+      cpPhone.innerHTML = `<i class="ic ri-file-copy-line"></i> Copiar número`;
+    }, 2000);
+    toast('Número copiado!');
+    return;
+  }
+
+  // Copy code
+  const cpCode = e.target.closest('[data-copy-code]');
+  if (cpCode) {
+    await copyText(cpCode.dataset.copyCode);
+    cpCode.classList.add('copied');
+    cpCode.innerHTML = `<i class="ic ri-check-line"></i> Copiado!`;
+    setTimeout(() => {
+      cpCode.classList.remove('copied');
+      cpCode.innerHTML = `<i class="ic ri-file-copy-line"></i> Copiar código`;
+    }, 2000);
+    toast('Código copiado!');
+    return;
+  }
+
+  // Confirm
+  const confirmBtn = e.target.closest('[data-confirm]');
+  if (confirmBtn) {
+    const id = confirmBtn.dataset.confirm;
+    try {
+      await apiFetch(`/api/sms/confirm/${encodeURIComponent(id)}`, { method: 'POST', body: '{}' });
+      const idx = activations.findIndex(a => a.activationId === id);
+      if (idx >= 0) activations[idx].status = 'confirmed';
+      toast('Ativação confirmada e encerrada!');
+      renderAll();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  // Cancel
+  const cancelBtn = e.target.closest('[data-cancel]');
+  if (cancelBtn) {
+    if (!confirm('Cancelar esta ativação? O número será devolvido ao pool.')) return;
+    const id = cancelBtn.dataset.cancel;
+    try {
+      await apiFetch(`/api/sms/cancel/${encodeURIComponent(id)}`, { method: 'POST', body: '{}' });
+      const idx = activations.findIndex(a => a.activationId === id);
+      if (idx >= 0) activations[idx].status = 'cancelled';
+      toast('Ativação cancelada.');
+      renderAll();
+    } catch (err) { toast(err.message); }
+  }
+});
+
+// Logout
+document.querySelector('#logoutBtn').addEventListener('click', async () => {
+  if (pollTimer) clearInterval(pollTimer);
+  if (tickTimer) clearInterval(tickTimer);
+  try { await apiFetch('/api/logout', { method: 'POST', body: '{}' }); } catch {}
+  location.href = '/';
+});
+
+bootstrap();
+</script>
+</body>
+</html>

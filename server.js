@@ -268,7 +268,7 @@ function deviceKeyHash(userId, value) {
 }
 
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.ico': 'image/x-icon' };
-const publicFiles = new Set(['/index.html', '/styles.css', '/app.js', '/logo-digital.png', '/logo-mark.png', '/favicon-equipe-digital.png', '/imperio-mark.png', '/imperio-logo.png', '/smslogo.png']);
+const publicFiles = new Set(['/index.html', '/styles.css', '/app.js', '/logo-digital.png', '/logo-mark.png', '/favicon-equipe-digital.png', '/imperio-mark.png', '/imperio-logo.png', '/smslogo.png', '/numero-virtual.html']);
 const publicTutorialAsset = pathname => /^\/tutorial\/[a-z0-9_-]{1,64}\.(?:mp4|webm|png|jpe?g|webp)$/i.test(pathname);
 const securityHeaders = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
@@ -1132,6 +1132,7 @@ async function handleRequest(req, res) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Endereço inválido.' }); }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/numero-virtual') pathname = '/numero-virtual.html';
   const avatarMatch = pathname.match(/^\/avatars\/([0-9a-f-]{36})\.(png|jpg|webp)$/);
   if (avatarMatch) return databasePool ? withDatabaseState(req, res, url, () => handleAvatar(req, res, pathname)) : handleAvatar(req, res, pathname);
   if (!publicFiles.has(pathname) && !publicTutorialAsset(pathname)) return json(res, 404, { error: 'Não encontrado.' });

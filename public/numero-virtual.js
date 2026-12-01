@@ -1,9 +1,10 @@
-﻿
+
 /* ═══════════════════════════════════════════════════════
    STATE
 ═══════════════════════════════════════════════════════ */
 let csrfToken   = null;
 let currentUser = null;
+let isAdmin     = false;
 let activations = [];
 let pollTimer   = null;
 let tickTimer   = null; // 1-second interval for countdown
@@ -88,7 +89,8 @@ function cardHtml(a) {
     <div class="act-header">
       <div class="act-fb">${FB_SVG}</div>
       <div class="act-info">
-        <div class="act-service">Facebook · ${a.ddd ? 'DDD '+esc(a.ddd) : 'Qualquer DDD'}</div>
+        <div class="act-service">Facebook${a.ddd ? ' · DDD '+esc(a.ddd) : ''}</div>
+        ${isAdmin ? `<span class="act-owner"><i class="ic ri-user-3-line"></i> ${esc(a.userName || a.username || '—')}</span>` : ''}
         <div class="act-phone-row">
           <span class="act-phone">+${esc(a.phoneNumber)}</span>
           <button class="copy-phone-btn" data-copy-phone="${esc(a.phoneNumber)}" title="Copiar número">
@@ -212,6 +214,7 @@ async function pollAll() {
 async function enterApp(user, csrf) {
   currentUser = user;
   csrfToken   = csrf || null;
+  isAdmin     = user.role === 'admin';
 
   document.querySelector('#gate').hidden      = true;
   document.querySelector('#appShell').hidden  = false;
@@ -276,14 +279,12 @@ document.querySelector('#buyForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn   = document.querySelector('#buyBtn');
   const errEl = document.querySelector('#buyErr');
-  const ddd   = document.querySelector('#dddInput').value.replace(/\D/g, '');
   btn.disabled = true;
   errEl.classList.remove('show');
   try {
-    const r = await apiFetch('/api/sms/buy', { method: 'POST', body: JSON.stringify({ ddd }) });
+    const r = await apiFetch('/api/sms/buy', { method: 'POST', body: '{}' });
     activations.unshift(r.activation);
     toast(`+${r.activation.phoneNumber} comprado! Aguardando código (20 min)…`);
-    document.querySelector('#dddInput').value = '';
     renderAll();
   } catch (err) {
     errEl.textContent = err.message;

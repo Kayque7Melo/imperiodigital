@@ -166,7 +166,7 @@ if (linkFingerprints.size) saveList(LINK_FINGERPRINTS_FILE, [...linkFingerprints
 function initialDatabaseState() {
   if (!users.some(item => item.role === 'admin')) users.unshift({ id: crypto.randomUUID(), name: ADMIN_NAME, username: ADMIN_USERNAME, email: ADMIN_EMAIL, role: 'admin', active: true, avatar: '', ...hashPassword(ADMIN_PASSWORD), createdAt: new Date().toISOString() });
   // This is a fresh app-state store: never import old local records into the new Supabase project.
-  return { users, links, notifications, payouts, records: [], whatsappNumbers: [], bmSalePrices: { ...DEFAULT_BM_SALE_PRICES }, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
+  return { users, links, notifications, payouts, records: [], whatsappNumbers: [], bmSalePrices: { ...DEFAULT_BM_SALE_PRICES }, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, smsActivations: [], sessions: [...sessions.entries()] };
 }
 async function withDatabaseState(req, res, url, runHandler = handleApi) {
   let client = null;
@@ -196,6 +196,7 @@ async function withDatabaseState(req, res, url, runHandler = handleApi) {
     linkActivity = Array.isArray(state.linkActivity) ? state.linkActivity : [];
     accessHistory = Array.isArray(state.accessHistory) ? state.accessHistory : [];
     accessRequests = Array.isArray(state.accessRequests) ? state.accessRequests : [];
+    smsActivations = Array.isArray(state.smsActivations) ? state.smsActivations : [];
     activeDatabaseClient = client;
     sessions.clear(); for (const [sid, session] of Array.isArray(state.sessions) ? state.sessions : []) sessions.set(sid, session);
     originalHead = res.writeHead.bind(res); originalEnd = res.end.bind(res);
@@ -203,7 +204,7 @@ async function withDatabaseState(req, res, url, runHandler = handleApi) {
     res.end = function(...args) {
       responseCompletion = (async () => {
         try {
-          const next = { users, links, notifications, payouts, records, whatsappNumbers, bmSalePrices, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, sessions: [...sessions.entries()] };
+          const next = { users, links, notifications, payouts, records, whatsappNumbers, bmSalePrices, linkFingerprints: [...linkFingerprints], linkActivity, accessHistory, accessRequests, smsActivations, sessions: [...sessions.entries()] };
           await client.query('update equipe_digital_private.app_state set state = $1::jsonb, updated_at = now() where id = 1', [JSON.stringify(next)]);
           await client.query('COMMIT');
           client.release(); activeDatabaseClient = null;
@@ -993,6 +994,21 @@ async function handleApi(req, res, url) {
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     return r.text();
   }
+  // Mapeia códigos de erro do SMS24 (padrão sms-activate) para mensagens em pt-BR.
+  function smsErrorMessage(code) {
+    const map = {
+      NO_NUMBERS: 'Nenhum número de Facebook disponível no Brasil agora. Tente novamente em instantes.',
+      NO_BALANCE: 'Saldo insuficiente na SMS24. O administrador precisa recarregar.',
+      BAD_KEY: 'Chave da API SMS24 inválida ou expirada. Verifique a variável SMS24_API_KEY.',
+      BAD_ACTION: 'Ação inválida na SMS24.',
+      WRONG_SERVICE: 'Serviço indisponível na SMS24.',
+      WRONG_COUNTRY: 'País indisponível na SMS24.',
+      BANNED: 'Conta SMS24 bloqueada. Contate o suporte do provedor.',
+      BAD_STATUS: 'Não foi possível alterar o status desta ativação.',
+      ERROR_SERVICE_NOT_AVAILABLE: 'Serviço Facebook temporariamente indisponível na SMS24.',
+    };
+    return map[code] || `SMS24: ${code}`;
+  }
   // GET /api/sms/balance — saldo (admin only)
   if (url.pathname === '/api/sms/balance' && req.method === 'GET') {
     if (user.role !== 'admin' || found.session.adminMode) return json(res, 403, { error: 'Apenas o administrador pode ver o saldo.' });
@@ -1006,21 +1022,18 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: `SMS24: ${text}` });
     } catch (e) { return json(res, 502, { error: `Falha ao conectar na SMS24: ${e.message}` }); }
   }
-  // POST /api/sms/buy — compra número do Facebook com DDD
+  // POST /api/sms/buy — compra número do Facebook (Brasil, qualquer operadora)
+  // Obs.: o SMS24 segue o protocolo sms-activate — a escolha é por país + operadora,
+  // o DDD não é um parâmetro válido (enviar DDD em "operator" quebra a compra).
   if (url.pathname === '/api/sms/buy' && req.method === 'POST') {
     if (!smsKey()) return json(res, 503, { error: 'SMS24_API_KEY não configurada. Configure nas variáveis de ambiente da Vercel.' });
-    let body; try { body = await readBody(req); } catch (e) { return json(res, 400, { error: e.message }); }
-    const ddd = String(body.ddd || '').replace(/\D/g, '').slice(0, 2);
-    if (ddd && (ddd.length !== 2)) return json(res, 400, { error: 'DDD deve ter 2 dígitos.' });
     try {
-      // Service: fb (Facebook), country=73 (Brasil), operator = ddd se fornecido
-      const params = { action: 'getNumber', service: 'fb', country: '73' };
-      if (ddd) params.operator = ddd;
-      const text = await smsGet(params);
+      // country=73 = Brasil, service=fb = Facebook
+      const text = await smsGet({ action: 'getNumber', service: 'fb', country: '73' });
       if (text.startsWith('ACCESS_NUMBER:')) {
-        const parts = text.split(':');
-        const activationId = parts[1];
-        const phoneNumber = parts[2];
+        const [, activationId, phoneNumber] = text.split(':');
+        const digits = String(phoneNumber).replace(/\D/g, '');
+        const ddd = digits.length >= 12 && digits.startsWith('55') ? digits.slice(2, 4) : digits.slice(0, 2);
         const activation = {
           id: crypto.randomUUID(),
           activationId,
@@ -1041,9 +1054,9 @@ async function handleApi(req, res, url) {
         saveList(SMS_ACTIVATIONS_FILE, smsActivations);
         return json(res, 201, { activation });
       }
-      if (text === 'NO_NUMBERS') return json(res, 404, { error: 'Nenhum número disponível para Facebook com este DDD agora. Tente sem DDD ou tente mais tarde.' });
-      if (text === 'NO_BALANCE') return json(res, 402, { error: 'Saldo insuficiente na SMS24. O administrador precisa recarregar.' });
-      return json(res, 502, { error: `SMS24: ${text}` });
+      const errorCode = text.split(':')[0].trim();
+      const status = errorCode === 'NO_BALANCE' ? 402 : errorCode === 'NO_NUMBERS' ? 404 : 502;
+      return json(res, status, { error: smsErrorMessage(errorCode) });
     } catch (e) { return json(res, 502, { error: `Falha ao conectar na SMS24: ${e.message}` }); }
   }
   // GET /api/sms/status/:activationId — atualiza status/código

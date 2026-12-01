@@ -1138,9 +1138,12 @@ function smsActivationCard(a, isAdmin) {
     <div class="sms-card-header">
       <span class="sms-service-icon">${FB_ICON_SVG}</span>
       <div class="sms-card-info">
-        <strong class="sms-service-name">Facebook</strong>
-        <span class="sms-phone-number">+${escapeHtml(a.phoneNumber)}${a.ddd ? ` · DDD ${escapeHtml(a.ddd)}` : ''}</span>
-        ${isAdmin ? `<span class="sms-owner-tag">${svg('users', 11)} ${escapeHtml(a.userName)}</span>` : ''}
+        <div class="sms-card-tags">
+          <strong class="sms-service-name">Facebook</strong>
+          ${a.ddd ? `<span class="sms-ddd-tag">${svg('phone', 10)} DDD ${escapeHtml(String(a.ddd))}</span>` : ''}
+        </div>
+        <span class="sms-phone-number">+${escapeHtml(a.phoneNumber)}</span>
+        ${isAdmin ? `<span class="sms-owner-tag">${svg('users', 11)} ${escapeHtml(a.userName || a.username || '—')}</span>` : ''}
       </div>
       <div class="sms-card-right">
         <span class="sms-status-pill ${statusClass}">${statusLabel}</span>
@@ -1158,17 +1161,27 @@ function smsActivationCard(a, isAdmin) {
 
 function smsView() {
   const isAdmin = current?.role === 'admin' && !dashboardData?.impersonating;
-  const myActive = smsActivations.filter(a => (isAdmin || a.userId === current.id) && (a.status === 'waiting' || a.status === 'received'));
-  const myHistory = smsActivations.filter(a => (isAdmin || a.userId === current.id) && (a.status === 'confirmed' || a.status === 'cancelled'));
+  const mine = a => isAdmin || a.userId === current.id;
+  const myActive = smsActivations.filter(a => mine(a) && (a.status === 'waiting' || a.status === 'received'));
+  const myHistory = smsActivations.filter(a => mine(a) && (a.status === 'confirmed' || a.status === 'cancelled'));
+  const stats = [
+    { label: 'Em andamento', value: myActive.length, icon: 'clock' },
+    { label: 'Concluídos', value: myHistory.length, icon: 'check' },
+    { label: 'Total', value: myActive.length + myHistory.length, icon: 'phone' },
+  ];
 
   return `<section class="admin-section sms-page">
     <div class="section-title">
       <div>
         <div class="eyebrow">NÚMERO VIRTUAL</div>
         <h2>Número do Facebook</h2>
-        <p>Compre um número virtual brasileiro para verificar contas do Facebook. O código SMS chega em segundos.</p>
+        <p>${isAdmin ? 'Compre um número virtual brasileiro para verificar contas do Facebook. Você acompanha as compras de toda a equipe.' : 'Compre um número virtual brasileiro para verificar suas contas do Facebook. O código SMS chega em segundos.'}</p>
       </div>
       ${isAdmin && smsBalance ? `<div class="sms-balance-badge"><span class="sms-balance-label">${svg('wallet', 14)} Saldo SMS24</span><strong class="sms-balance-value">${escapeHtml(smsBalance.balanceFormatted || 'R$ 0,00')}</strong></div>` : ''}
+    </div>
+
+    <div class="sms-stats">
+      ${stats.map(s => `<div class="sms-stat"><span class="sms-stat-icon">${svg(s.icon, 15)}</span><div class="sms-stat-copy"><strong>${s.value}</strong><span>${s.label}</span></div></div>`).join('')}
     </div>
 
     <!-- COMPRAR NÚMERO -->
@@ -1177,20 +1190,18 @@ function smsView() {
         <span class="sms-buy-icon">${FB_ICON_SVG}</span>
         <div>
           <strong>Comprar número — Facebook</strong>
-          <p>Escolha o DDD desejado (opcional) e clique em comprar. O número aparece abaixo em segundos.</p>
+          <p>Número brasileiro (qualquer DDD). Chega em segundos e fica ativo por 20 minutos.</p>
         </div>
       </div>
+      <div class="sms-perks">
+        <span class="sms-perk">${svg('spark', 13)} Chega em segundos</span>
+        <span class="sms-perk">${svg('clock', 13)} Ativo por 20 min</span>
+        <span class="sms-perk">${svg('copy', 13)} Código copiável</span>
+      </div>
       <form id="sms-buy-form" class="sms-buy-form">
-        <div class="sms-ddd-wrap">
-          <label class="modal-field sms-ddd-field">
-            <span>DDD (opcional)</span>
-            <input id="sms-ddd-input" name="ddd" type="text" placeholder="Ex.: 11, 21, 18…" maxlength="2" inputmode="numeric" pattern="\\d{0,2}">
-          </label>
-          <span class="sms-ddd-hint">Deixe em branco para qualquer região</span>
-        </div>
         <div class="login-error" id="sms-buy-error"></div>
         <button class="primary-btn sms-buy-btn" type="submit" id="sms-buy-btn">
-          ${FB_ICON_SVG} Comprar número
+          ${FB_ICON_SVG} Comprar número agora
         </button>
       </form>
     </article>
@@ -1205,7 +1216,7 @@ function smsView() {
     </div>
 
     <!-- HISTÓRICO -->
-    ${myHistory.length ? `<div class="section-title" style="margin-top:24px"><div><h2>Histórico</h2><p>${myHistory.length} ativações concluídas</p></div></div>
+    ${myHistory.length ? `<div class="section-title" style="margin-top:24px"><div><h2>${isAdmin ? 'Histórico da equipe' : 'Histórico'}</h2><p>${myHistory.length} ativaç${myHistory.length > 1 ? 'ões' : 'ão'} concluída${myHistory.length > 1 ? 's' : ''}${isAdmin ? ' · quem comprou aparece em cada número' : ''}</p></div></div>
     <div class="sms-list sms-list-history">
       ${myHistory.map(a => smsActivationCard(a, isAdmin)).join('')}
     </div>` : ''}
@@ -1512,12 +1523,11 @@ function renderDashboard() {
     event.preventDefault();
     const btn = document.querySelector('#sms-buy-btn');
     const errEl = document.querySelector('#sms-buy-error');
-    const ddd = document.querySelector('#sms-ddd-input')?.value.replace(/\D/g,'') || '';
     btn.disabled = true;
     btn.innerHTML = `${svg('clock', 14)} Comprando…`;
     errEl.classList.remove('show');
     try {
-      const r = await api('/api/sms/buy', { method: 'POST', body: JSON.stringify({ ddd }), headers: { 'X-CSRF-Token': csrf } });
+      const r = await api('/api/sms/buy', { method: 'POST', body: '{}', headers: { 'X-CSRF-Token': csrf } });
       smsActivations.unshift(r.activation);
       notify(`Número +${r.activation.phoneNumber} comprado! Aguardando código SMS…`);
       renderDashboard();
@@ -1525,7 +1535,7 @@ function renderDashboard() {
       if (smsPollTimer) clearInterval(smsPollTimer);
       smsPollTimer = setInterval(smsPollActive, 15000);
     } catch (err) { errEl.textContent = err.message; errEl.classList.add('show'); }
-    finally { btn.disabled = false; btn.innerHTML = `${FB_ICON_SVG} Comprar número`; }
+    finally { btn.disabled = false; btn.innerHTML = `${FB_ICON_SVG} Comprar número agora`; }
   });
 
   document.querySelector('#sms-refresh-btn')?.addEventListener('click', async () => {

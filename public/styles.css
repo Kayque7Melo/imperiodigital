@@ -479,28 +479,62 @@ body::after {
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px }
 .metrics-admin { grid-template-columns: repeat(4, minmax(0,1fr)) }
 
+@keyframes metric-rise {
+  from { opacity: 0; transform: translateY(14px) scale(.985) }
+  to   { opacity: 1; transform: translateY(0) scale(1) }
+}
+
 .metric {
-  border: 1px solid var(--border); border-radius: var(--r-md);
-  background: var(--surface);
+  --accent: #4b9eff;
+  --accent2: #818cf8;
+  border: 1px solid var(--border); border-radius: var(--r-lg);
+  background:
+    radial-gradient(130% 110% at 100% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%),
+    var(--surface);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  padding: 16px 18px; min-height: 110px; position: relative; overflow: hidden;
+  padding: 16px 18px; min-height: 116px; position: relative; overflow: hidden;
   box-shadow: var(--shadow-card);
-  transition: transform .2s var(--ease), border-color .2s, box-shadow .25s;
+  transition: transform .24s var(--ease), border-color .24s, box-shadow .28s;
+  animation: metric-rise .55s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
 }
-.metric:hover { transform: translateY(-3px); border-color: var(--border-hi); box-shadow: 0 12px 36px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08) }
+.metric:hover {
+  transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 42%, var(--border-hi));
+  box-shadow: 0 16px 42px rgba(0,0,0,.5), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.metric-beam {
+  position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  opacity: 0; transform: scaleX(.35); transform-origin: left;
+  transition: opacity .3s, transform .35s var(--ease);
+}
+.metric:hover .metric-beam { opacity: 1; transform: scaleX(1) }
 .metric::after {
-  content: ''; position: absolute; right: -24px; top: -24px; width: 90px; height: 90px;
+  content: ''; position: absolute; right: -30px; bottom: -30px; width: 110px; height: 110px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(75,158,255,.12), transparent 70%);
-  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  pointer-events: none; opacity: .8;
+  transition: opacity .3s, transform .4s var(--ease);
 }
-.metric-top { display: flex; align-items: center; justify-content: space-between; color: var(--text2); font-size: 11px }
+.metric:hover::after { opacity: 1; transform: scale(1.18) }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative; z-index: 1 }
+.metric-label { color: var(--text2); font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase }
 .metric-icon {
-  width: 28px; height: 28px; display: grid; place-items: center;
-  border-radius: 8px; background: rgba(75,158,255,.12); color: var(--blue);
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  transition: transform .3s var(--ease-spring), background .24s;
 }
-.metric-value { font: 700 26px var(--display); letter-spacing: -.04em; margin-top: 12px; color: var(--text) }
-.metric-sub { font-size: 10px; color: var(--text3); margin-left: 7px; font-weight: 400 }
+.metric:hover .metric-icon { transform: scale(1.08) rotate(-4deg) }
+.metric-value {
+  position: relative; z-index: 1;
+  font: 800 28px var(--display); letter-spacing: -.05em; margin-top: 13px; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.metric-value > span[data-count] { display: inline-block }
+.metric-sub { font-size: 10px; color: var(--text3); margin-left: 8px; font-weight: 500; letter-spacing: 0 }
 
 /* ══════════════════════════════════════════════════════════════════════
    PANELS / CARDS
@@ -1754,4 +1788,172 @@ html[data-theme="light"] .num-virtual-btn {
   background: rgba(24,119,242,.08);
   border-color: rgba(24,119,242,.22);
   color: #1565e0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   META DE BMs ENVIADAS — progresso estilo Cakto / Kirvano
+══════════════════════════════════════════════════════════════════════ */
+@keyframes goal-rise { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+@keyframes goal-pulse { 0%,100% { opacity: .55; transform: scale(1) } 50% { opacity: .9; transform: scale(1.05) } }
+@keyframes goal-shimmer { 0% { background-position: 0% 0 } 100% { background-position: 200% 0 } }
+@keyframes goal-sheen { 0% { background-position: -70% 0 } 55%,100% { background-position: 170% 0 } }
+
+.goal-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  margin: 20px 0 22px; padding: 22px 24px 20px;
+  border: 1px solid var(--border-hi); border-radius: var(--r-xl);
+  background:
+    radial-gradient(150% 130% at 0% 0%, rgba(75,158,255,.16), transparent 55%),
+    radial-gradient(120% 130% at 100% 100%, rgba(129,140,248,.14), transparent 55%),
+    linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+  box-shadow: 0 20px 55px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07);
+  animation: goal-rise .6s var(--ease) both;
+}
+.goal-glow {
+  position: absolute; left: -12%; right: -12%; top: -60%; height: 220px; z-index: -1;
+  background: radial-gradient(closest-side, rgba(75,158,255,.30), transparent);
+  filter: blur(34px); pointer-events: none;
+  animation: goal-pulse 7s ease-in-out infinite;
+}
+.goal-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap }
+.goal-copy { min-width: 0 }
+.goal-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 700 10px var(--display); letter-spacing: .16em; text-transform: uppercase;
+  color: var(--blue2);
+}
+.goal-eyebrow svg, .goal-eyebrow .ic { color: var(--blue2); flex: none }
+.goal-copy h3 { margin: 10px 0 0; font: 700 clamp(17px, 2vw, 21px) var(--display); letter-spacing: -.03em; color: var(--text) }
+.goal-copy p { margin: 5px 0 0; color: var(--text3); font-size: 12px; line-height: 1.5 }
+.goal-metric { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap }
+.goal-count {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  font: 800 clamp(30px, 4vw, 42px)/1 var(--display); letter-spacing: -.05em;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.goal-count i { font-style: normal; color: var(--text3); font-weight: 600; font-size: .55em }
+.goal-count em { font-style: normal; font-weight: 700; font-size: .55em; color: var(--text2) }
+.goal-percent {
+  display: inline-flex; align-items: center; padding: 6px 13px; border-radius: 999px;
+  font: 800 13px var(--display); color: #06202e;
+  background: linear-gradient(120deg, var(--teal), var(--blue));
+  box-shadow: 0 8px 20px rgba(45,212,191,.28);
+}
+.goal-track {
+  position: relative; margin-top: 18px; height: 16px; border-radius: 999px;
+  background: rgba(255,255,255,.07); border: 1px solid var(--border); overflow: hidden;
+}
+.goal-fill {
+  position: absolute; inset: 0 auto 0 0; width: var(--goal-progress, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--indigo) 45%, var(--teal));
+  background-size: 200% 100%;
+  box-shadow: 0 0 22px rgba(75,158,255,.45);
+  transition: width 1.1s var(--ease);
+  animation: goal-shimmer 5s linear infinite;
+}
+.goal-fill::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+  background-size: 40% 100%; background-repeat: no-repeat;
+  animation: goal-sheen 3s ease-in-out infinite;
+}
+.goal-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 14px; flex-wrap: wrap;
+}
+.goal-foot-item { display: inline-flex; align-items: center; gap: 7px; color: var(--text3); font-size: 11px }
+.goal-foot-item svg, .goal-foot-item .ic { color: var(--text3); flex: none }
+.goal-foot-item b { color: var(--text2) }
+.goal-edit-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 13px; border-radius: 999px;
+  border: 1px solid var(--border-hi); background: rgba(255,255,255,.04);
+  color: var(--text2); font-size: 11px; font-weight: 600;
+  transition: background .18s, color .18s, border-color .18s, transform .18s var(--ease);
+}
+.goal-edit-link:hover { background: rgba(75,158,255,.14); color: var(--blue2); border-color: rgba(75,158,255,.35); transform: translateY(-1px) }
+.goal-badge {
+  display: inline-flex; align-items: center; padding: 6px 13px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  color: var(--blue2); background: rgba(75,158,255,.12); border: 1px solid rgba(75,158,255,.25);
+}
+.goal-badge.done { color: #052a22; background: linear-gradient(120deg, var(--teal), #86efac); border-color: transparent }
+.goal-track.compact { margin-top: 12px; height: 10px }
+
+/* Meta alcançada */
+.goal-card.is-reached {
+  border-color: rgba(45,212,191,.42);
+  box-shadow: 0 22px 60px rgba(45,212,191,.20), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.goal-card.is-reached .goal-glow { background: radial-gradient(closest-side, rgba(45,212,191,.34), transparent) }
+.goal-card.is-reached .goal-fill { background: linear-gradient(90deg, #34d399, var(--teal) 50%, #86efac) }
+.goal-card.is-reached .goal-percent { background: linear-gradient(120deg, #34d399, #86efac); box-shadow: 0 8px 20px rgba(52,211,153,.3) }
+
+/* ── Busca de links (admin) ─────────────────────────────────────────── */
+.link-search {
+  display: inline-flex; align-items: center; gap: 9px;
+  height: 36px; padding: 0 13px; min-width: 210px; max-width: 330px; flex: 1 1 210px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text3);
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.link-search .ic, .link-search i { font-size: 15px; color: var(--text3); transition: color .18s; flex: none }
+.link-search input {
+  flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent;
+  color: var(--text); font-size: 11px;
+}
+.link-search input::placeholder { color: var(--text3) }
+.link-search input::-webkit-search-cancel-button { -webkit-appearance: none }
+.link-search:focus-within {
+  border-color: rgba(75,158,255,.5); background: rgba(75,158,255,.06);
+  box-shadow: 0 0 0 3px rgba(75,158,255,.13);
+}
+.link-search:focus-within .ic, .link-search:focus-within i { color: var(--blue2) }
+
+/* ── Configuração da meta (admin) ───────────────────────────────────── */
+.admin-goal-settings .settings-form { align-items: end }
+.admin-goal-progress {
+  display: grid; gap: 9px; padding: 13px 14px;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: rgba(75,158,255,.05);
+}
+.admin-goal-figures { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.admin-goal-figures small { color: var(--text3); font-size: 10px }
+.admin-goal-figures strong { font: 800 20px var(--display); color: var(--blue2); font-variant-numeric: tabular-nums }
+.admin-goal-figures strong i { font-style: normal; font-size: .62em; color: var(--text3); font-weight: 600 }
+.admin-goal-progress em { font-style: normal; color: var(--text3); font-size: 10px }
+
+/* ── Light theme — meta e busca ─────────────────────────────────────── */
+html[data-theme="light"] .goal-card {
+  background:
+    radial-gradient(150% 130% at 0% 0%, rgba(75,158,255,.12), transparent 55%),
+    radial-gradient(120% 130% at 100% 100%, rgba(129,140,248,.10), transparent 55%),
+    rgba(255,255,255,.92);
+  border-color: rgba(0,0,0,.10);
+  box-shadow: 0 18px 44px rgba(30,60,110,.14), inset 0 1px 0 rgba(255,255,255,.6);
+}
+html[data-theme="light"] .goal-track { background: rgba(15,40,80,.09); border-color: rgba(0,0,0,.08) }
+html[data-theme="light"] .goal-edit-link { background: #fff; border-color: rgba(0,0,0,.12); color: #2d4260 }
+html[data-theme="light"] .goal-badge { background: rgba(75,158,255,.10) }
+html[data-theme="light"] .link-search { background: rgba(255,255,255,.9); border-color: rgba(0,0,0,.14) }
+html[data-theme="light"] .link-search input { color: #172032 }
+html[data-theme="light"] .admin-goal-progress { background: rgba(75,158,255,.06); border-color: rgba(75,158,255,.18) }
+
+/* ── Responsive — meta e busca ──────────────────────────────────────── */
+@media (max-width: 640px) {
+  .goal-card { padding: 18px 16px; border-radius: var(--r-lg) }
+  .goal-head { gap: 14px }
+  .goal-metric { width: 100%; justify-content: flex-start }
+  .goal-count { font-size: 32px }
+  .goal-percent { font-size: 12px }
+  .goal-track { height: 13px }
+  .link-search { flex: 1 1 100%; max-width: none }
+}
+
+/* color-mix fallback: navegadores sem suporte usam fundo simples */
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .metric { background: var(--surface) }
+  .metric-icon { background: rgba(75,158,255,.14); color: var(--blue) }
+  .metric::after { background: radial-gradient(circle, rgba(75,158,255,.14), transparent 70%) }
 }
